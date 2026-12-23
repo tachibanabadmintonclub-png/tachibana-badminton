@@ -3,7 +3,7 @@
    STATE SCHEMA
 ============================================================ */
 const CURRENT_YEAR = new Date().getFullYear();
-const APP_VERSION = '0.0.8';
+const APP_VERSION = '0.0.9';
 
 let S = {
   version: APP_VERSION,
@@ -151,6 +151,12 @@ function fbApplyProjectData(d){
   S.todayMatches = Array.isArray(d.todayMatches) ? d.todayMatches : [];
   S.rounds = Array.isArray(d.rounds) ? d.rounds : [];             // 新しいコート画面の試合表
   S.roundMeta = (d.roundMeta && typeof d.roundMeta==='object') ? d.roundMeta : {};
+  // Firebase は空の配列や null を保存しないため、無い項目は「空」として扱う（古い本日データが残らないように）
+  if(d.todayParticipants===undefined) S.todayParticipants=[];
+  if(d.todayDate===undefined) S.todayDate=null;
+  if(d.courts===undefined) S.courts=[];
+  S.drawOfficerId = d.drawOfficerId ? parseInt(d.drawOfficerId) : null; // 抽選担当も全端末で共有
+  syncCourts();
   S._ts=inTs||Date.now();
   try{
     var slim=JSON.stringify(S);
@@ -238,6 +244,7 @@ function fbPush(includeGlobal){
         todayParticipants:S.todayParticipants, todayDate:S.todayDate,
         todayMatches:S.todayMatches||[],
         rounds:S.rounds||[], roundMeta:S.roundMeta||{},
+        drawOfficerId:S.drawOfficerId||null,
         adminIds:S.adminIds, levels:S.levels, groups:S.groups,
         settings:S.settings, nextId:S.nextId, _ts:ts
       };
@@ -417,7 +424,8 @@ function switchProject(id){
     localStorage.removeItem(STORAGE_KEY);
     toast('プロジェクトデータが壊れています。新規状態で開始します。');
   }
-  var blank={version:APP_VERSION,members:[],levels:defaultLevels(),groups:defaultGroups(),todayParticipants:[],todayDate:null,courts:[],history:[],nextId:1,sessions:[],settings:{courtCount:2,levelMatch:false,consecLimit:false,consecMax:2,waitPriority:true,courtLevels:{},levelConsec:{},faceThresholds:defaultFaces()},memberSort:'group',memberYear:CURRENT_YEAR,swapMode:{active:false,source:null}};
+  // ※プロジェクトごとのデータは、ここで必ず空に戻す（前のプロジェクトの本日データが残らないように）
+  var blank={version:APP_VERSION,members:[],levels:defaultLevels(),groups:defaultGroups(),todayParticipants:[],todayDate:null,todayMatches:[],rounds:[],roundMeta:{},drawOfficerId:null,adminIds:[],courts:[],history:[],nextId:1,sessions:[],settings:{courtCount:2,levelMatch:false,consecLimit:false,consecMax:2,waitPriority:true,courtLevels:{},levelConsec:{},faceThresholds:defaultFaces()},memberSort:'group',memberYear:CURRENT_YEAR,swapMode:{active:false,source:null}};
   Object.assign(S,blank); load();
   if(!S.levels||!S.levels.length) S.levels=defaultLevels();
   if(!S.groups||!S.groups.length) S.groups=defaultGroups();
@@ -477,6 +485,7 @@ function createNewProject(){
     groups:JSON.parse(JSON.stringify(S.groups)),
     settings:JSON.parse(JSON.stringify(S.settings)),
     courts:[], sessions:[], todayParticipants:[], todayDate:null,
+    todayMatches:[], rounds:[], roundMeta:{}, drawOfficerId:null,
     history:[], nextId:S.nextId, adminIds:JSON.parse(JSON.stringify(S.adminIds||[])),
     memberSort:S.memberSort, memberYear:CURRENT_YEAR,
     swapMode:{active:false,source:null}, _ts:0
@@ -605,6 +614,7 @@ function renderProjectList(){
   document.getElementById('project-list-area').innerHTML=html;
 }
 function save(){
+  S._savedAt=Date.now(); // 最終更新の時刻（データタブで表示）
   try{
     var data=JSON.stringify(S);
     localStorage.setItem(STORAGE_KEY,data);
@@ -2117,6 +2127,27 @@ function renderData(){
     document.getElementById('data-nonadmin-msg').style.display='block';
   }
 }
+/* 保存データの日付情報：最終更新、プロジェクトなら最後の練習日と記録の日数 */
+function fmtDateTime(ts){
+  var d=new Date(ts); if(isNaN(d)) return '';
+  return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function storageDateInfo(k){
+  var parts=[];
+  try{
+    var o=JSON.parse(localStorage.getItem(k)||'null');
+    if(!o||typeof o!=='object') return '';
+    var t=o._savedAt||o._ts; if(t) parts.push('最終更新 '+fmtDateTime(t));
+    if(Array.isArray(o.sessions)){
+      var dates=o.sessions.map(function(x){return x&&x.date;}).filter(Boolean).sort();
+      var last=o.todayDate||dates[dates.length-1];
+      if(last) parts.push('最後の練習日 '+last);
+      parts.push('記録 '+dates.length+'日分');
+    }
+    if(Array.isArray(o.projects)) parts.push('プロジェクト '+o.projects.length+'件');
+  }catch(e){}
+  return parts.join('　');
+}
 function renderStorageList(){
   const keys=[];
   for(let i=0;i<localStorage.length;i++){
@@ -2147,6 +2178,7 @@ function renderStorageList(){
   html+=keys.map(k=>{
     let size=0;
     try{ size=(localStorage.getItem(k)||'').length; }catch(e){}
+    const info=storageDateInfo(k);
     const desc=knownKeys[k]||'他のアプリまたは不明なデータ';
     const isOurs=k===STORAGE_KEY;
     const isSuspect=!isOurs&&!knownKeys[k];
@@ -2154,6 +2186,7 @@ function renderStorageList(){
       <div>
         <div class="storage-key">${escH(k)}</div>
         <div class="storage-desc">${escH(desc)}</div>
+        ${info?`<div class="storage-size" style="color:var(--text2)">📅 ${escH(info)}</div>`:''}
         <div class="storage-size">約 ${(size/1024).toFixed(1)} KB</div>
       </div>
       ${!isOurs?`<button class="btn danger xs" onclick="deleteStorageKey('${escH(k)}')">削除</button>`:''}
