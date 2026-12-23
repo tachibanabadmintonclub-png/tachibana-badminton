@@ -525,5 +525,5 @@ function nvmClose(){
 function nvmGo(fn){ nvmClose(); if(typeof fn==='function') fn(); }
 function nvmManual(){
   if(typeof enforceClubCodeGuard==='function' && !enforceClubCodeGuard(nvmManual)) return;
-  window.location.href='manual.html';
+  window.location.href='manual.html?v='+(typeof APP_VERSION!=='undefined'?APP_VERSION:'');
 }

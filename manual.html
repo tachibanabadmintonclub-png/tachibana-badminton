@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tachibana Badminton v0.0.1 - 使い方ガイド</title>
+<title>Tachibana Badminton v0.0.10 - 使い方ガイド</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -89,6 +89,13 @@ tr:nth-child(even) td { background: rgba(255,255,255,.02); }
 .flow { display: flex; flex-wrap: wrap; gap: 0; align-items: center; margin: 12px 0; }
 .flow-item { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 600; color: var(--text); }
 .flow-arrow { color: var(--text3); padding: 0 8px; font-size: 18px; }
+/* Screenshots */
+.shot { display: block; width: 100%; max-width: 330px; border-radius: 14px; border: 1px solid var(--border); margin: 14px auto 6px; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+.shot-cap { text-align: center; font-size: 12px; color: var(--text3); margin-bottom: 16px; }
+.shots { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.shots figure { flex: 1 1 220px; max-width: 300px; margin: 0; }
+.shots .shot { max-width: 100%; }
+.kbd { display: inline-block; padding: 1px 8px; border-radius: 6px; background: var(--bg4); border: 1px solid var(--border); color: var(--text); font-size: 12px; font-weight: 600; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -107,28 +114,29 @@ tr:nth-child(even) td { background: rgba(255,255,255,.02); }
   </div>
   <div class="sidebar-logo" style="margin-top:10px">
     <div class="title">Tachibana BADMINTON</div>
-    <div class="ver">v0.0.1 使い方ガイド</div>
+    <div class="ver">v0.0.10 使い方ガイド</div>
   </div>
   <div class="nav-section">はじめに</div>
-  <a href="#quickstart" class="nav-item">▶ クイックスタート</a>
+  <a href="#quickstart" class="nav-item">▶ はじめての方へ</a>
   <a href="#roles" class="nav-item">👤 役割と権限</a>
-  <div class="nav-section">メンバー向け</div>
-  <a href="#join" class="nav-item">📱 参加方法</a>
-  <a href="#status" class="nav-item">😴 状態ボタン</a>
-  <div class="nav-section">管理者向け</div>
-  <a href="#admin-setup" class="nav-item">👑 初期設定</a>
-  <a href="#draw" class="nav-item">🏸 抽選の流れ</a>
-  <div class="nav-section">各ページ説明</div>
-  <a href="#page-court" class="nav-item">🏸 コートページ</a>
+  <a href="#screen" class="nav-item">📱 画面のつくり</a>
+  <div class="nav-section">みんな向け</div>
+  <a href="#view" class="nav-item">👀 コート画面の見方</a>
+  <div class="nav-section">抽選担当・管理者向け</div>
+  <a href="#draw" class="nav-item">🏸 1日の流れ</a>
+  <a href="#edit" class="nav-item">✋ 組み合わせを手で直す</a>
+  <a href="#late" class="nav-item">🏃 遅刻・休憩・帰宅</a>
   <a href="#page-today" class="nav-item">📋 本日ページ</a>
-  <a href="#page-member" class="nav-item">👥 メンバーページ</a>
-  <a href="#page-stats" class="nav-item">📊 成績ページ</a>
-  <a href="#page-data" class="nav-item">💾 データページ</a>
+  <div class="nav-section">☰ メニューの中</div>
+  <a href="#officer" class="nav-item">🎯 抽選担当</a>
+  <a href="#page-member" class="nav-item">👥 メンバー</a>
+  <a href="#page-stats" class="nav-item">📊 成績</a>
+  <a href="#page-data" class="nav-item">💾 データ</a>
   <div class="nav-section">設定・管理</div>
   <a href="#settings" class="nav-item">⚙️ 設定</a>
   <a href="#project" class="nav-item">📁 プロジェクト（年度）</a>
-  <a href="#security" class="nav-item">🔐 セキュリティ</a>
-  <a href="#share" class="nav-item">🔗 共有方法</a>
+  <a href="#security" class="nav-item">🔐 入室コード</a>
+  <a href="#share" class="nav-item">🔗 共有・困ったとき</a>
 </nav>
 
 <!-- MAIN -->
@@ -137,425 +145,374 @@ tr:nth-child(even) td { background: rgba(255,255,255,.02); }
 <!-- ══════════ QUICK START ══════════ -->
 <section id="quickstart">
 <h1>🏸 Tachibana Badminton</h1>
-<p style="font-size:16px;color:var(--text);margin-bottom:20px">バドミントンサークル向け抽選・成績管理アプリの使い方ガイドです。</p>
+<p style="font-size:16px;color:var(--text);margin-bottom:20px">バドミントンサークルの「ダブルスの組み合わせ」を、トランプのような名前カードで決めるアプリです。</p>
 
-<h2>▶ クイックスタート（初回セットアップ）</h2>
-<p>初めて使い始める管理者向けの手順です。</p>
+<h2>▶ はじめての方へ</h2>
+<p>メンバーの方は、次の3つだけで使えます。</p>
 
 <div class="steps">
-  <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">URLにアクセス</div><div class="step-desc">管理者からLINEで送られたURLをブラウザで開きます。iPhoneはSafari推奨。</div></div></div>
-  <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">入室コードを入力</div><div class="step-desc">管理者から共有された入室コードを入力します。一度入力すればこの端末では次回から不要です。</div></div></div>
-  <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">自分を設定（マイプロフィール）</div><div class="step-desc">ヘッダーの 👤 ボタンをタップ → メンバー一覧から自分を選んでタップ → 確認して設定。</div></div></div>
-  <div class="step"><div class="step-num">4</div><div class="step-body"><div class="step-title">ホーム画面に追加（推奨）</div><div class="step-desc">Safariの「共有」→「ホーム画面に追加」でアプリのように使えます。</div></div></div>
+  <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">URLを開く</div><div class="step-desc">LINEで送られたURLをブラウザで開きます（iPhoneはSafariがおすすめ）。</div></div></div>
+  <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">入室コードを入れる</div><div class="step-desc">LINEで共有された入室コードを入力して「入室する」。1回入れれば、その端末では次から不要です。</div></div></div>
+  <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">ホーム画面に追加（おすすめ）</div><div class="step-desc">Safariの「共有」→「ホーム画面に追加」で、アプリのように開けます。</div></div></div>
 </div>
 
-<div class="tip">入室コードを初めて入力した後は、次回から自動でログインされます。端末を変えたときは再度コードが必要です。</div>
+<div class="tip">メンバーは<b>見るだけ</b>でOKです。組み合わせは「抽選担当」の人が決め、全員のスマホに自動で表示されます。</div>
 </section>
 
 <!-- ══════════ ROLES ══════════ -->
 <section id="roles">
 <h2>👤 役割と権限</h2>
-<p>このアプリには3種類の役割があります。</p>
 
 <table>
-<tr><th>役割</th><th>できること</th><th>設定方法</th></tr>
-<tr><td><span class="tag admin">管理者</span></td><td>全操作（メンバー管理・設定・データ管理・抽選など）</td><td>👑運営管理から設定</td></tr>
-<tr><td><span class="tag officer">抽選担当</span></td><td>コート画面の操作（抽選・試合開始・終了）＋自分の状態変更</td><td>🎯抽選担当ボタンから誰でも設定可</td></tr>
-<tr><td><span class="tag anyone">一般</span></td><td>閲覧・自分の休憩/限界ボタンのみ</td><td>デフォルト</td></tr>
+<tr><th>役割</th><th>できること</th><th>決め方</th></tr>
+<tr><td><span class="tag admin">管理者</span></td><td>すべての操作（メンバー登録・設定・データ管理・組み合わせ）</td><td>📋本日タブの「👑 運営管理」</td></tr>
+<tr><td><span class="tag officer">抽選担当</span></td><td>その日の組み合わせを作る・試合を開始する</td><td>☰ メニューの「🎯 抽選担当」</td></tr>
+<tr><td><span class="tag anyone">メンバー</span></td><td>組み合わせを見る・読み上げ画面を見る</td><td>（何もしなくてOK）</td></tr>
 </table>
 
-<div class="tip">管理者が0人の場合は全員が管理者権限を持ちます（初期状態）。最初に管理者を設定することをおすすめします。</div>
+<div class="tip">管理者が1人も決まっていないときは、全員が管理者として扱われます。最初に管理者を決めておきましょう。</div>
+<div class="warn-box">組み合わせが全員のスマホに届くのは、<b>管理者</b>か<b>抽選担当</b>が操作したときだけです。それ以外の人が操作しても、自分のスマホの中だけの変更になります。</div>
 </section>
 
-<!-- ══════════ JOIN ══════════ -->
-<section id="join">
-<h2>📱 参加方法（メンバー向け）</h2>
-
-<h3>① 入室コードを入力する</h3>
-<p>URLを開くと入室コード画面が表示されます。管理者からLINEで共有されたコードを入力して「入室する」をタップ。</p>
-
-<div class="mockup">
-  <div class="mockup-body" style="text-align:center;padding:30px 20px">
-    <div style="font-size:36px;margin-bottom:10px">🏸</div>
-    <div style="font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;color:var(--accent)">Tachibana Badminton</div>
-    <div style="font-size:11px;color:var(--text3);margin:8px 0 18px">入室コードを入力してください</div>
-    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center;color:var(--text3);font-size:14px;max-width:240px;margin:0 auto 10px">コードを入力...</div>
-    <div class="m-btn primary" style="margin-top:8px;display:inline-flex">入室する</div>
-  </div>
-</div>
-
-<h3>② マイプロフィールを設定する</h3>
-<p>ヘッダーの 👤 ボタンから自分のメンバー情報を登録します。</p>
-<div class="steps">
-  <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">👤ボタンをタップ</div><div class="step-desc">ヘッダー右上のオレンジ色の 👤 ボタン。未設定時はオレンジ色に光っています。</div></div></div>
-  <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">自分の名前を選ぶ</div><div class="step-desc">メンバー一覧が表示されます。自分の名前をタップ。</div></div></div>
-  <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">確認して設定</div><div class="step-desc">確認ダイアログが出るので「設定する」をタップ。</div></div></div>
-</div>
-
-<div class="card yellow">
-  <div class="card-title">🔑 PINコードで保護（オプション）</div>
-  自分設定後に「🔑 PINを設定」ボタンが表示されます。4桁のPINを設定すると、他の端末で自分を名乗られる心配がなくなります。
-</div>
-
-<h3>③ リストにいない場合</h3>
-<p>「＋ メンバーとして参加登録」ボタンから新規メンバーとして登録できます（管理者承認が必要な場合あり）。</p>
-</section>
-
-<!-- ══════════ STATUS ══════════ -->
-<section id="status">
-<h2>😴 自分の状態を変える</h2>
-<p>コートページの待機エリアにある自分のカードから状態を変更できます。<span class="tag anyone">誰でも操作可</span></p>
+<!-- ══════════ SCREEN ══════════ -->
+<section id="screen">
+<h2>📱 画面のつくり</h2>
+<p>画面の一番上に、4つのボタンが並んでいます。</p>
 
 <table>
-<tr><th>ボタン</th><th>状態</th><th>意味</th></tr>
-<tr><td>😴 休憩</td><td>休憩中</td><td>今日はしばらく休む。抽選から除外される。</td></tr>
-<tr><td>💀 限界</td><td>限界</td><td>疲れた。抽選から除外される。</td></tr>
-<tr><td>復帰</td><td>→アクティブ</td><td>休憩・限界から戻って抽選に参加する。</td></tr>
+<tr><th>ボタン</th><th>説明</th></tr>
+<tr><td><span class="kbd">☰</span></td><td>メニュー。年度の切り替え・抽選担当・自分の設定・メンバー・成績・データ・このガイドがあります。右上の小さな点はネット接続の状態（緑＝つながっている）。</td></tr>
+<tr><td><span class="kbd">🏸 コート</span></td><td>組み合わせの画面（いちばんよく使う画面）</td></tr>
+<tr><td><span class="kbd">📋 本日</span></td><td>今日来た人を選ぶ画面</td></tr>
+<tr><td><span class="kbd">⚙️</span></td><td>設定（コート数など）</td></tr>
 </table>
-<div class="tip">休憩・限界ボタンは管理者以外でも自分のカードだけ操作できます。</div>
+
+<figure>
+  <img class="shot" src="img/manual-menu.png?v=0.0.10" alt="☰メニューを開いたところ" style="max-width:300px">
+  <figcaption class="shot-cap">☰ メニューを開いたところ</figcaption>
+</figure>
 </section>
 
-<!-- ══════════ ADMIN SETUP ══════════ -->
-<section id="admin-setup">
-<h2>👑 管理者向け初期設定</h2>
+<!-- ══════════ VIEW ══════════ -->
+<section id="view">
+<h2>👀 コート画面の見方</h2>
+<p>1つの段が「1試合ぶん」です。左からコート1・2・3…、いちばん右が休憩の人です。上から順に、第1試合・第2試合…と並びます。</p>
 
-<h3>管理者の設定</h3>
-<div class="steps">
-  <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">「メンバー」タブを開く</div><div class="step-desc">下部タブから「メンバー」を選択。</div></div></div>
-  <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">「👑 運営管理」ボタンをタップ</div><div class="step-desc">メンバー一覧の上にあるボタン。「本日」タブにも同じボタンがあります。</div></div></div>
-  <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">管理者メンバーを選択して保存</div><div class="step-desc">複数選択可能。選択後「保存」をタップ。</div></div></div>
-</div>
+<figure>
+  <img class="shot" src="img/manual-court.png?v=0.0.10" alt="コート画面">
+  <figcaption class="shot-cap">ピンクの枠＝いま試合中、点線の枠＝次の予定</figcaption>
+</figure>
 
-<h3>メンバーの登録</h3>
-<p>「メンバー」タブ → 「＋ メンバー追加」から名前・レベル・グループを設定して登録します。</p>
+<table>
+<tr><th>見た目</th><th>意味</th></tr>
+<tr><td>ピンクの枠で囲まれた段</td><td>いま試合中の試合（▶ 試合中）</td></tr>
+<tr><td>点線で囲まれた段</td><td>次にやる予定の試合（予定）。まだ変更できます。</td></tr>
+<tr><td>カードの色</td><td>その人のレベル（ピンク・むらさき・みどり）</td></tr>
+<tr><td>カード右の目盛り（5×2本）</td><td>今日やった試合数。1試合で1目盛り、10試合で満タン。それ以上は「＋」。</td></tr>
+<tr><td>白い点線のふち</td><td>前の試合で休んでいて、この試合から戻ってくる人</td></tr>
+<tr><td>灰色のカード 💤</td><td>休憩中・限界の人（組み合わせに入りません）</td></tr>
+<tr><td>コート名の横の 強 / ALL / 緩</td><td>そのコートに優先して入れるレベル</td></tr>
+</table>
 
-<h3>入室コードの設定</h3>
-<p>「⚙️ 設定」→ 最下部「🔐 入室コード」セクションで設定します。設定後にメンバーへLINEで共有してください。</p>
-<div class="warn-box">入室コードは推測されにくい文字列にしてください。設定後は変更するまで有効です。</div>
+<h3>カードをタップすると…</h3>
+<p>その人が、どの試合でどこにいるかが黄色の点線でつながって表示されます。「次は自分どこ？」を探すのに便利です。もう一度タップで消えます。</p>
+<figure>
+  <img class="shot" src="img/manual-sel.png?v=0.0.10" alt="カードをタップして動きを表示">
+  <figcaption class="shot-cap">「木村」さんをタップ：第1試合は休憩 → 第2試合はコート1</figcaption>
+</figure>
+
+<h3>📣 読み上げ</h3>
+<p>各試合の右上の「📣 読み上げ」を押すと、コートごとの名前が大きな文字で表示されます。みんなに読み上げるときや、壁ぎわから見せるときに使います。画面をタップすると閉じます。</p>
+<figure>
+  <img class="shot" src="img/manual-reader.png?v=0.0.10" alt="読み上げ画面">
+  <figcaption class="shot-cap">読み上げ画面</figcaption>
+</figure>
 </section>
 
 <!-- ══════════ DRAW FLOW ══════════ -->
 <section id="draw">
-<h2>🏸 1日の練習の流れ</h2>
+<h2>🏸 1日の流れ <span class="tag officer">抽選担当</span><span class="tag admin">管理者</span></h2>
 
 <div class="flow">
-  <div class="flow-item">①本日タブで<br>参加者選択</div>
+  <div class="flow-item">①本日タブで<br>来た人を選ぶ</div>
   <div class="flow-arrow">→</div>
   <div class="flow-item">②セッション<br>開始</div>
   <div class="flow-arrow">→</div>
-  <div class="flow-item">③抽選する</div>
+  <div class="flow-item">③🎲 次を組む</div>
   <div class="flow-arrow">→</div>
-  <div class="flow-item">④試合開始</div>
+  <div class="flow-item">④▶ 開始</div>
   <div class="flow-arrow">→</div>
-  <div class="flow-item">⑤試合終了</div>
-  <div class="flow-arrow">→</div>
-  <div class="flow-item">③に戻る</div>
+  <div class="flow-item">⏰ タイマーが<br>鳴ったら④へ</div>
 </div>
 
 <div class="card accent" style="margin-top:20px">
-  <div class="card-title">① 本日タブ：参加者を選ぶ</div>
-  <p style="margin:0;font-size:13px;color:var(--text2)">その日来たメンバーにチェック。ビジター（一時参加）も追加できます。全員選択・全員解除ボタンも便利。</p>
+  <div class="card-title">① 📋本日タブ：来た人を選ぶ</div>
+  <p style="margin:0;font-size:13px;color:var(--text2)">来た人の名前をタップして色を付けます（もう一度タップで外れる）。「全員選択」「全員解除」もあります。ゲストは「＋ビジター」で追加。</p>
 </div>
 <div class="card accent">
   <div class="card-title">② セッション開始</div>
-  <p style="margin:0;font-size:13px;color:var(--text2)">「セッション開始」ボタンを押して練習を開始します。この操作で本日の練習日データが記録されます。</p>
+  <p style="margin:0;font-size:13px;color:var(--text2)">「セッション開始」を押すと、今日の練習が始まり、コート画面に移ります。</p>
 </div>
 <div class="card accent">
-  <div class="card-title">③ 抽選する</div>
-  <p style="margin:0;font-size:13px;color:var(--text2)">コートタブの「👑🏸 抽選する」で全コートを一括抽選。コートごとに個別抽選も可能。<br>
-  各コートのレベル指定（強/普/緩/ALL）に合わせて優先的に割り当てられます。</p>
-  <p style="margin:8px 0 0;font-size:12px"><a href="drawing-logic.html" style="color:var(--accent);text-decoration:none;font-weight:600">→ 抽選ロジック詳細解説を見る（図解あり）</a></p>
+  <div class="card-title">③ 🎲 次を組む</div>
+  <p style="margin:0;font-size:13px;color:var(--text2)">画面下の「🎲 次を組む」で、次の試合の<b>予定</b>が1つ作られます。押すたびに、さらに先の予定が1つずつ増えます。気に入らないところは<a href="#edit" style="color:var(--accent)">手で入れ替え</a>できます。</p>
 </div>
 <div class="card accent">
-  <div class="card-title">④ 試合開始（確定）</div>
-  <p style="margin:0;font-size:13px;color:var(--text2)">「✅ 全試合開始」で全コート一括確定。または各コートの「試合開始」ボタン。<br>
-  この操作で試合数がカウントされます。</p>
+  <div class="card-title">④ ▶ 第○試合を開始</div>
+  <p style="margin:0;font-size:13px;color:var(--text2)">いちばん上の予定が「試合中」になり、試合数が数えられます。前の試合は自動で終わります。<br>
+  開始と同時に、その次の予定も自動で1つ作られます（設定で切り替え可）。</p>
 </div>
-<div class="card accent">
-  <div class="card-title">⑤ 試合終了</div>
-  <p style="margin:0;font-size:13px;color:var(--text2)">「🏁 全試合終了」で全コート終了。終了後は待機エリアに戻り、③から繰り返します。</p>
+<div class="card green">
+  <div class="card-title">⏰ キッチンタイマーが鳴ったら</div>
+  <p style="margin:0;font-size:13px;color:var(--text2)">全コートいっせいに交代です。必要なら「📣 読み上げ」で次の組み合わせを発表して、「▶ 開始」を押すだけ。これを繰り返します。</p>
 </div>
 
-<div class="warn-box">「試合開始」を押さずに「終了」を押した場合はキャンセル扱いになり、試合数は増えません。</div>
+<h3>自動で組むときのルール（おまけ機能）</h3>
+<ul style="color:var(--text2);font-size:13px;margin:0 0 10px 20px">
+  <li>今日の試合数が少ない人から優先して入れます。</li>
+  <li>同じ人が続けて出すぎないよう、直前に出た人は少し後回しにします。</li>
+  <li>レベル指定のコート（強・緩など）にはそのレベルの人を先に入れ、ALL のコートには残りの人を入れます。</li>
+  <li>今日すでに組んだペアは、なるべく重ならないようにします。</li>
+</ul>
+
+<table>
+<tr><th>画面下のボタン</th><th>説明</th></tr>
+<tr><td><span class="kbd">↩</span></td><td>直前の操作を取り消す</td></tr>
+<tr><td><span class="kbd">🎲 次を組む</span></td><td>予定の試合を1つ追加する</td></tr>
+<tr><td><span class="kbd">▶ 第○試合を開始</span></td><td>いちばん上の予定を開始する</td></tr>
+</table>
+<table>
+<tr><th>各試合の右上のボタン</th><th>説明</th></tr>
+<tr><td><span class="kbd">📣 読み上げ</span></td><td>大きな文字で表示（誰でも使えます）</td></tr>
+<tr><td><span class="kbd">🗑 削除</span></td><td>予定の試合を消す（試合中・終わった試合は消せません）</td></tr>
+<tr><td><span class="kbd">🏁 終了</span></td><td>試合中の試合を終わらせる（練習の最後などに。次の試合は始まりません）</td></tr>
+</table>
+
+<div class="tip">画面下のボタンは、抽選担当（と管理者）のスマホにだけ表示されます。</div>
 </section>
 
-<!-- ══════════ PAGE: COURT ══════════ -->
-<section id="page-court">
-<h2>🏸 コートページ</h2>
-<p>メインの抽選・試合管理画面です。</p>
+<!-- ══════════ EDIT ══════════ -->
+<section id="edit">
+<h2>✋ 組み合わせを手で直す</h2>
+<p>「予定」の試合は、カードを入れ替えて自由に直せます。<b>手で組むのが基本、自動はおまけ</b>です。</p>
 
-<div class="mockup">
-  <div class="mockup-bar">
-    <span class="logo">Tachibana BADMINTON</span><span class="ver">v0.0.1</span>
-    <span style="margin-left:auto;font-size:10px;color:var(--green)">● 接続済</span>
-  </div>
-  <div class="mockup-tabs">
-    <div class="mockup-tab active">🏸 コート</div>
-    <div class="mockup-tab">📋 本日</div>
-    <div class="mockup-tab">👥 メンバー</div>
-    <div class="mockup-tab">📊 成績</div>
-    <div class="mockup-tab">💾 データ</div>
-  </div>
-  <div class="mockup-body">
-    <div style="display:flex;gap:8px;margin-bottom:10px">
-      <div class="m-btn primary" style="flex:1;justify-content:center">👑🏸 抽選する</div>
-      <div class="m-btn ghost">↩</div>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-      <div class="m-btn primary" style="justify-content:center;font-size:11px">✅ 全試合開始</div>
-      <div class="m-btn warn" style="justify-content:center;font-size:11px">🏁 全試合終了</div>
-    </div>
-    <div class="m-court">
-      <div class="m-court-hd">
-        <span class="m-court-num">1</span>
-        <span style="font-size:12px;color:var(--text2)">コート 1</span>
-        <span style="margin-left:auto;display:flex;gap:4px">
-          <span class="m-court-lvl" style="background:rgba(255,23,68,.15);color:#ff1744">強</span>
-          <span class="m-court-lvl" style="background:rgba(0,212,255,.1);color:var(--text3)">普</span>
-          <span class="m-court-lvl" style="background:rgba(0,230,118,.1);color:var(--text3)">緩</span>
-        </span>
-      </div>
-      <div>
-        <div class="m-player"><div class="m-avatar" style="background:rgba(255,23,68,.2);color:#ff1744">K</div>kuma</div>
-        <div class="m-player"><div class="m-avatar" style="background:rgba(255,23,68,.2);color:#ff1744">は</div>はる</div>
-        <div class="m-player"><div class="m-avatar" style="background:rgba(0,212,255,.2);color:#00d4ff">ち</div>ちはる</div>
-        <div class="m-player"><div class="m-avatar" style="background:rgba(0,212,255,.2);color:#00d4ff">と</div>ともみ</div>
-      </div>
-    </div>
-    <div style="font-size:11px;color:var(--text2);margin-top:10px;margin-bottom:6px">待機中 <span style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:2px 8px">8人</span></div>
-    <div class="m-wait"><div class="m-avatar" style="background:rgba(0,230,118,.2);color:#00e676;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px">く</div><span style="flex:1">くに</span><div class="m-bar-bg"><div class="m-bar" style="width:20%;background:#00e676"></div></div><span style="font-size:11px;color:var(--text3)">1試合</span></div>
-    <div class="m-wait"><div class="m-avatar" style="background:rgba(0,230,118,.2);color:#00e676;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px">は</div><span style="flex:1">はな</span><div class="m-bar-bg"><div class="m-bar" style="width:10%;background:#00e676"></div></div><span style="font-size:11px;color:var(--text3)">0試合</span></div>
-  </div>
+<table>
+<tr><th>やり方</th><th>説明</th></tr>
+<tr><td>長押しして<br>ドラッグ</td><td>カードを長押しして、入れ替えたい相手のカードの上で離す</td></tr>
+<tr><td>タップ → タップ</td><td>1人目をタップ（点線が出る）→ 同じ試合の2人目をタップで入れ替え</td></tr>
+<tr><td>休憩の列と入れ替え</td><td>コートの人と休憩の人を入れ替えると、その人を休ませたり、出したりできます</td></tr>
+<tr><td>コート名をタップ</td><td>そのコートのレベル（強 → 普 → 緩 → ALL …）を切り替え</td></tr>
+</table>
+
+<div class="card yellow">
+  <div class="card-title">📌 手で置いたカードは固定されます</div>
+  手で入れ替えたカードには 📌 が付き、自動で組み直されても動きません。そのあとの予定は、変更に合わせて自動で組み直されます。
 </div>
+<div class="warn-box">「試合中」「終了」の試合は入れ替えできません。</div>
+</section>
+
+<!-- ══════════ LATE ══════════ -->
+<section id="late">
+<h2>🏃 遅刻・休憩・帰宅</h2>
 
 <table>
-<tr><th>ボタン・機能</th><th>説明</th><th>権限</th></tr>
-<tr><td>👑🏸 抽選する</td><td>全コートを一括抽選。レベル指定コートを先に抽選し、ALLコートを最後に抽選。</td><td><span class="tag officer">担当</span></td></tr>
-<tr><td>↩ Undo</td><td>直前の操作を取り消す（最大20回）</td><td><span class="tag officer">担当</span></td></tr>
-<tr><td>✅ 全試合開始</td><td>配置済みの全コートを一括確定（試合数カウント開始）</td><td><span class="tag officer">担当</span></td></tr>
-<tr><td>🏁 全試合終了</td><td>進行中の全コートを終了</td><td><span class="tag officer">担当</span></td></tr>
-<tr><td>コートレベルボタン<br>強/普/緩/ALL</td><td>そのコートに優先的に呼ぶレベルを指定。ALLは全レベルから抽選。</td><td><span class="tag officer">担当</span></td></tr>
-<tr><td>このコートだけ抽選</td><td>未割当コートを個別に抽選</td><td><span class="tag officer">担当</span></td></tr>
-<tr><td>試合開始（コート内）</td><td>そのコートのみ確定</td><td><span class="tag officer">担当</span></td></tr>
-<tr><td>🏁（コート内）</td><td>そのコートのみ終了</td><td><span class="tag officer">担当</span></td></tr>
-<tr><td>😴 休憩 / 💀 限界</td><td>自分の状態を変更</td><td><span class="tag anyone">全員</span></td></tr>
-<tr><td>🎯 抽選担当</td><td>抽選担当者を設定・変更</td><td><span class="tag anyone">全員</span></td></tr>
+<tr><th>こんなとき</th><th>やること</th></tr>
+<tr><td>遅れて来た</td><td>📋本日タブで、その人の名前をタップして参加にする。予定の試合に自動で入ります。</td></tr>
+<tr><td>1試合だけ休みたい</td><td>予定の試合で、その人のカードを休憩の列の人と入れ替える。</td></tr>
+<tr><td>しばらく休みたい</td><td>☰ → 👥 メンバーで、その人の 😴 をオンにする（戻るときはオフ）。灰色 💤 で表示され、組み合わせに入りません。</td></tr>
+<tr><td>帰った</td><td>📋本日タブで、その人の名前をタップして参加を外す。</td></tr>
 </table>
 
-<h3>待機エリアの表示</h3>
-<p>本日試合数が少ない順→同数ならレベル順に表示されます。状態アイコンの意味：</p>
-<table>
-<tr><th>アイコン</th><th>状態</th><th>試合数の目安</th></tr>
-<tr><td>😴</td><td>未出場</td><td>0試合</td></tr>
-<tr><td>😊</td><td>普通</td><td>2〜3試合</td></tr>
-<tr><td>😄</td><td>元気</td><td>4〜6試合</td></tr>
-<tr><td>😓</td><td>疲れ</td><td>7〜9試合</td></tr>
-<tr><td>😵</td><td>限界</td><td>10試合以上</td></tr>
-</table>
+<div class="card green">
+  <div class="card-title">🏃 遅れて来た人・休憩明けの人を優先</div>
+  遅れて来た人は試合数が少ないので、そのままだと続けて何試合も入ってしまいます。そこでこのアプリは、その人の試合数を「今いる人の中で一番少ない人」と同じとみなして数えます。そのうえで、次の試合には優先して入れます。<br>
+  <span style="font-size:12px;color:var(--text3)">⚙️設定の「遅れて来た人・休憩明けの人を優先」でオン/オフできます。</span>
+</div>
 </section>
 
 <!-- ══════════ PAGE: TODAY ══════════ -->
 <section id="page-today">
 <h2>📋 本日ページ</h2>
-<p>その日の参加メンバーを管理する画面です。</p>
+<p>その日来た人を選ぶ画面です。</p>
 
-<div class="mockup">
-  <div class="mockup-tabs">
-    <div class="mockup-tab">🏸 コート</div>
-    <div class="mockup-tab active">📋 本日</div>
-    <div class="mockup-tab">👥 メンバー</div>
-  </div>
-  <div class="mockup-body">
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-      <div class="m-btn ghost" style="font-size:11px">全員選択</div>
-      <div class="m-btn ghost" style="font-size:11px">全員解除</div>
-      <div class="m-btn ghost" style="font-size:11px;background:rgba(124,58,237,.15);color:#a78bfa;border-color:rgba(124,58,237,.3)">＋ビジター</div>
-      <div class="m-btn primary" style="font-size:11px;margin-left:auto">セッション開始</div>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px">
-      <div style="background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);color:var(--accent);padding:5px 12px;border-radius:20px;font-size:12px">kuma ✓</div>
-      <div style="background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);color:var(--accent);padding:5px 12px;border-radius:20px;font-size:12px">ちはる ✓</div>
-      <div style="background:var(--bg3);border:1px solid var(--border);color:var(--text3);padding:5px 12px;border-radius:20px;font-size:12px">くに</div>
-      <div style="background:var(--bg3);border:1px solid var(--border);color:var(--text3);padding:5px 12px;border-radius:20px;font-size:12px">はな</div>
-    </div>
-    <div class="m-btn warn" style="width:100%;justify-content:center;font-size:12px">🔄 最初からやり直す</div>
-  </div>
-</div>
+<figure>
+  <img class="shot" src="img/manual-today.png?v=0.0.10" alt="本日ページ">
+  <figcaption class="shot-cap">色が付いている名前＝今日の参加者</figcaption>
+</figure>
 
 <table>
 <tr><th>操作</th><th>説明</th></tr>
-<tr><td>メンバーをタップ</td><td>参加・不参加の切り替え。選択済みは青でハイライト表示。</td></tr>
-<tr><td>全員選択 / 全員解除</td><td>一括で参加・不参加を設定</td></tr>
-<tr><td>＋ ビジター</td><td>その日だけ参加するゲストを一時登録</td></tr>
-<tr><td>セッション開始</td><td>選択した参加者で練習を開始。成績データに記録される。</td></tr>
-<tr><td>👑 運営管理</td><td>管理者の設定・変更</td></tr>
-<tr><td>🔄 最初からやり直す</td><td>本日の試合データ・参加者・コート状況をリセット（テスト後のリセットなどに使用）</td></tr>
+<tr><td>名前をタップ</td><td>参加 ／ 不参加 の切り替え（途中参加・途中帰宅もここで）</td></tr>
+<tr><td>全員選択 / 全員解除</td><td>まとめて参加・不参加にする</td></tr>
+<tr><td>＋ビジター</td><td>その日だけのゲストを追加</td></tr>
+<tr><td>セッション開始</td><td>今日の練習を始める（練習日として記録されます）</td></tr>
+<tr><td>👑 運営管理</td><td>管理者を決める・変える</td></tr>
+<tr><td>🔄 最初からやり直す</td><td>今日の参加者・試合・組み合わせをすべて消す（お試しで使ったあとなど）</td></tr>
+<tr><td>📝 今日の試合履歴</td><td>誰と誰が、何時に、どのコートで試合したかの一覧</td></tr>
+<tr><td>本日の出場数ランキング</td><td>今日の試合数の多い順</td></tr>
 </table>
+</section>
+
+<!-- ══════════ OFFICER ══════════ -->
+<section id="officer">
+<h2>🎯 抽選担当</h2>
+<p>☰ → 「🎯 抽選担当」で、今日組み合わせを決める人を選びます。選ばれた人のスマホに、画面下の「🎲 次を組む」「▶ 開始」ボタンが出ます。</p>
+<div class="tip">抽選担当を決めておくと、その人の操作が全員のスマホに届きます。誰も決めていないときは、管理者の操作だけが届きます。</div>
+
+<h3>👤 自分の設定</h3>
+<p>☰ → 「👤 自分の設定」で、メンバー一覧から自分の名前を選びます。「この端末の持ち主はこの人」という登録です。PIN（4桁の数字）を付けると、ほかの端末でなりすまされなくなります。</p>
 </section>
 
 <!-- ══════════ PAGE: MEMBER ══════════ -->
 <section id="page-member">
-<h2>👥 メンバーページ</h2>
-<p>メンバーの管理・設定画面です。</p>
+<h2>👥 メンバー</h2>
+<p>☰ → 「👥 メンバー」。メンバーの登録・変更をする画面です。</p>
 
 <table>
 <tr><th>機能</th><th>説明</th><th>権限</th></tr>
-<tr><td>＋ メンバー追加</td><td>新しいメンバーを登録（名前・レベル・グループ）</td><td><span class="tag admin">管理者</span></td></tr>
-<tr><td>グループ管理</td><td>グループの追加・名前変更・色変更・並び替え</td><td><span class="tag admin">管理者</span></td></tr>
-<tr><td>レベル管理</td><td>レベルの名前・短縮名・色・優先順位を設定</td><td><span class="tag admin">管理者</span></td></tr>
-<tr><td>📁 プロジェクト</td><td>年度・シーズンの管理</td><td><span class="tag admin">管理者</span></td></tr>
-<tr><td>👑 運営管理</td><td>管理者の追加・変更</td><td><span class="tag anyone">全員</span>（自己登録可）</td></tr>
-<tr><td>メンバーカード<br>✏️ 編集</td><td>名前・レベル・グループの変更・削除</td><td><span class="tag admin">管理者</span></td></tr>
-<tr><td>メンバーカード<br>私? / 私✓</td><td>この端末での自分を設定・確認</td><td><span class="tag anyone">全員</span></td></tr>
+<tr><td>＋ メンバー追加</td><td>名前・レベル・グループを入れて登録</td><td><span class="tag admin">管理者</span></td></tr>
+<tr><td>✏️ 編集</td><td>名前・レベル・グループの変更、削除</td><td><span class="tag admin">管理者</span></td></tr>
+<tr><td>😴 / 💀</td><td>休憩中・限界にする（もう一度押すと戻る）</td><td><span class="tag officer">担当</span><span class="tag admin">管理者</span></td></tr>
+<tr><td>グループ管理</td><td>グループの追加・名前・色・並び順</td><td><span class="tag admin">管理者</span></td></tr>
+<tr><td>レベル管理</td><td>レベルの名前・短い名前・色・並び順</td><td><span class="tag admin">管理者</span></td></tr>
+<tr><td>並び替え</td><td>グループ / 名前 / レベル / 試合数 / 参加率 / 最終参加</td><td><span class="tag anyone">全員</span></td></tr>
 </table>
-
-<h3>ソート機能</h3>
-<p>グループ / 名前 / レベル / 試合数 / 参加率 / 最終参加 の順に並び替えができます。</p>
-
-<h3>レベル管理のポイント</h3>
-<div class="card">
-  <div class="card-title">デフォルトのレベル設定</div>
-  <p style="margin:0;font-size:13px;color:var(--text2)">
-    緩：いのちだいじに（優先度1位）<br>
-    普：みんながんばれ（優先度2位）<br>
-    強：ガンガンいこうぜ（優先度3位）<br>
-    <br>ドラッグで並び順を変更できます。スマホはタッチドラッグ対応。
-  </p>
-</div>
 </section>
 
 <!-- ══════════ PAGE: STATS ══════════ -->
 <section id="page-stats">
-<h2>📊 成績ページ</h2>
-<p>サークルの練習実績を確認できます。</p>
+<h2>📊 成績</h2>
+<p>☰ → 「📊 成績」。これまでの練習の記録を見られます。</p>
 
 <table>
 <tr><th>項目</th><th>説明</th></tr>
-<tr><td>開催回数</td><td>セッションを開始した練習日の回数</td></tr>
-<tr><td>平均試合数/1日</td><td>全コートの総試合数 ÷ 開催回数</td></tr>
-<tr><td>平均参加人数/1日</td><td>各練習日の参加者数の平均</td></tr>
-<tr><td>平均参加率/1日</td><td>各練習日の（参加正規メンバー数÷登録メンバー数）の平均</td></tr>
-<tr><td>練習日一覧</td><td>日付・参加者数・参加率・試合数の一覧。日付ごとに削除可能。</td></tr>
-<tr><td>参加率ランキング</td><td>初回参加以降の出席率ランキング。正規メンバー・ビジター区別表示。</td></tr>
+<tr><td>開催回数</td><td>セッションを開始した練習日の数</td></tr>
+<tr><td>平均試合数・参加人数・参加率</td><td>1日あたりの平均</td></tr>
+<tr><td>練習日一覧</td><td>日付ごとの参加者数・試合数。「日付削除」でその日だけ消せます。</td></tr>
+<tr><td>参加率ランキング</td><td>初めて来た日からの出席率</td></tr>
 </table>
-
-<h3>日付別データ削除</h3>
-<p>「日付削除」ボタンから特定の練習日のデータのみ削除できます。ファイルは増えません。</p>
 </section>
 
 <!-- ══════════ PAGE: DATA ══════════ -->
 <section id="page-data">
-<h2>💾 データページ <span class="tag admin">管理者のみ</span></h2>
-<p>バックアップ・復元・LocalStorageの管理画面です。</p>
+<h2>💾 データ <span class="tag admin">管理者のみ</span></h2>
+<p>☰ → 「💾 データ」。ファイルへの書き出しと、バックアップの画面です。</p>
 
+<h3>📄 見る用ファイル（Excel で開けます）</h3>
 <table>
-<tr><th>機能</th><th>説明</th></tr>
-<tr><td>📤 全データ書出し</td><td>メンバー・成績・設定すべてをJSONファイルでエクスポート</td></tr>
-<tr><td>📥 全データ読込み</td><td>エクスポートしたJSONファイルを読み込む</td></tr>
-<tr><td>👥 メンバー書出し</td><td>試合数・成績を除いたメンバー情報のみエクスポート</td></tr>
-<tr><td>👥 メンバー読込み</td><td>メンバー情報を読み込む（試合数はリセットされる）</td></tr>
-<tr><td>LocalStorage一覧</td><td>この端末に保存されているアプリデータの一覧と説明</td></tr>
+<tr><th>ボタン</th><th>中身</th></tr>
+<tr><td>👥 メンバー一覧</td><td>名前・レベル・グループ・試合数・参加回数など</td></tr>
+<tr><td>🏸 試合履歴</td><td>日付・試合番号・コート・開始/終了の時刻・チームA・チームB</td></tr>
+</table>
+<p>見出しが日本語の一覧表（CSV ファイル）です。ファイル名も「バドミントン_試合履歴_2026年度_2026年12月24日.csv」のように日本語になります。<b>見る専用</b>で、アプリへの読み込みには使えません。</p>
+
+<h3>💾 復元用バックアップ</h3>
+<table>
+<tr><th>ボタン</th><th>説明</th></tr>
+<tr><td>📤 全データ書出し</td><td>メンバー・成績・設定のすべてを1つのファイルに保存</td></tr>
+<tr><td>📥 全データ読込み</td><td>書き出したファイルからもとに戻す</td></tr>
+<tr><td>👥 メンバー書出し / 読込み</td><td>メンバー情報だけを保存・復元（試合数は 0 になります）</td></tr>
 </table>
 
-<div class="tip">定期的に「全データ書出し」でバックアップすることをおすすめします。特に新しいプロジェクト開始前に。</div>
+<h3>この端末に保存されているデータ</h3>
+<p>一覧の各データには「📅 最終更新」「最後の練習日」「記録○日分」が表示されます。どのデータがいつのものか、ひと目でわかります。</p>
+
+<div class="tip">年度が変わる前や、大きな変更の前には「📤 全データ書出し」でバックアップしておきましょう。</div>
 </section>
 
 <!-- ══════════ SETTINGS ══════════ -->
 <section id="settings">
-<h2>⚙️ 設定ページ</h2>
-<p>ヘッダー右上の ⚙️ ボタンから開きます。<span class="tag admin">管理者のみ変更可</span></p>
+<h2>⚙️ 設定</h2>
+<p>画面右上の ⚙️ から開きます。</p>
 
+<h3>コート画面（この端末だけの設定）</h3>
 <table>
-<tr><th>設定項目</th><th>説明</th><th>デフォルト</th></tr>
-<tr><td>コート数</td><td>使用するコートの数（1〜10）</td><td>3</td></tr>
-<tr><td>コート別レベル</td><td>各コートに優先するレベルを指定</td><td>コート1=強、2=普、3=緩</td></tr>
-<tr><td>レベルマッチング</td><td>レベルが近い人同士でマッチングする</td><td>有効</td></tr>
-<tr><td>待機優先</td><td>待機時間が長い人を優先的に抽選する</td><td>有効</td></tr>
-<tr><td>連続試合制限</td><td>連続で何試合したら抽選から外すかの設定</td><td>無効</td></tr>
-<tr><td>顔アイコン設定</td><td>何試合でどのアイコンを表示するかの閾値</td><td>0/2/4/7/10試合</td></tr>
-<tr><td>🔐 入室コード</td><td>URLを知っていても入室できないようにするコード</td><td>未設定</td></tr>
+<tr><th>設定</th><th>説明</th><th>はじめ</th></tr>
+<tr><td>新しいコート画面を使う</td><td>オフにすると、以前の抽選画面になります</td><td>オン</td></tr>
+<tr><td>開始したら次の試合を自動で組む</td><td>「▶ 開始」のあと、予定を1つ自動で追加</td><td>オン</td></tr>
+<tr><td>予定を自動で組み直す</td><td>開始や参加者の変更のたびに、予定を組み直す（📌 のカードはそのまま）</td><td>オン</td></tr>
+<tr><td>遅れて来た人・休憩明けの人を優先</td><td><a href="#late" style="color:var(--accent)">遅刻・休憩・帰宅</a>を参照</td><td>オン</td></tr>
 </table>
 
-<h3>連続試合制限の使い方</h3>
-<p>「最大試合数=0」に設定すると回数制限なし、インターバル時間のみ有効になります。</p>
+<h3>クラブ全体の設定 <span class="tag admin">管理者のみ</span></h3>
+<table>
+<tr><th>設定</th><th>説明</th></tr>
+<tr><td>コート数</td><td>使うコートの数（1〜6）</td></tr>
+<tr><td>コート別レベル</td><td>各コートに優先して入れるレベル（コート画面のコート名タップでも変更可）</td></tr>
+<tr><td>マッチングルールなど</td><td>以前の抽選画面で使う設定です</td></tr>
+<tr><td>🔐 入室コード</td><td><a href="#security" style="color:var(--accent)">入室コード</a>を参照</td></tr>
+</table>
+
+<div class="card">
+  <div class="card-title">以前の抽選画面について</div>
+  <p style="margin:0;font-size:13px;color:var(--text2)">「新しいコート画面を使う」をオフにすると、以前の「👑🏸 抽選する」「✅ 全試合開始」の画面になります。仕組みの説明は <a href="drawing-logic.html" style="color:var(--accent);text-decoration:none;font-weight:600">抽選ロジック詳細解説（図解あり）</a> をご覧ください。</p>
+</div>
 </section>
 
 <!-- ══════════ PROJECT ══════════ -->
 <section id="project">
 <h2>📁 プロジェクト（年度管理）</h2>
-<p>メンバーページの年度バッジ（例：「2026年度 ▼」）をタップして管理します。ヘッダーの ◀ ▶ ＋ でも操作できます。</p>
-
-<h3>プロジェクトとは</h3>
-<p>年度・シーズンなどの単位でデータを分けて管理する機能です。練習日・メンバーの試合数・成績データが各プロジェクトで独立して管理されます。</p>
-
-<h3>新しいプロジェクトの開始</h3>
-<div class="steps">
-  <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">「＋」ボタンまたは「📁 プロジェクト」をタップ</div><div class="step-desc">ヘッダーの「＋」ボタン、またはメンバータブの「📁 プロジェクト」ボタン。</div></div></div>
-  <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">年度名を入力</div><div class="step-desc">例：「2027年度」「夏季大会」など。</div></div></div>
-  <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">メンバー引き継ぎを選択</div><div class="step-desc">「引き継ぐ」→同じメンバーで試合数0からスタート。「引き継がない」→メンバーも新規。</div></div></div>
-</div>
-
-<div class="warn-box">プロジェクト削除は元に戻せません。削除前に「💾 データページ」から全データをエクスポートしてください。</div>
+<p>年度やシーズンごとにデータを分けて管理できます。練習日・試合数・成績・今日の組み合わせは、プロジェクトごとに別々です。</p>
 
 <table>
-<tr><th>操作</th><th>説明</th></tr>
-<tr><td>◀ ▶ ナビ</td><td>ヘッダーでプロジェクトを前後に切り替え</td></tr>
-<tr><td>年度名タップ</td><td>プロジェクト管理モーダルを開く</td></tr>
-<tr><td>切替</td><td>別のプロジェクトに切り替える</td></tr>
-<tr><td>編集</td><td>プロジェクト名を変更する</td></tr>
-<tr><td>削除</td><td>プロジェクトと全データを削除（要注意）</td></tr>
+<tr><th>操作</th><th>場所</th></tr>
+<tr><td>年度を前後に切り替え</td><td>☰ の年度名の左右の ◀ ▶</td></tr>
+<tr><td>年度の一覧・名前の変更・削除</td><td>☰ の年度名をタップ</td></tr>
+<tr><td>新しい年度を始める</td><td>☰ の年度名の右の ＋</td></tr>
 </table>
+
+<h3>新しい年度の始め方</h3>
+<div class="steps">
+  <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">☰ → 年度名の右の「＋」</div></div></div>
+  <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">年度名を入力</div><div class="step-desc">例：「2027年度」「夏季大会」など。</div></div></div>
+  <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">メンバーを引き継ぐか選ぶ</div><div class="step-desc">「引き継ぐ」→ 同じメンバーで試合数 0 から。「引き継がない」→ メンバーも空から。</div></div></div>
+</div>
+
+<div class="warn-box">プロジェクトの削除は元に戻せません。削除する前に「💾 データ」→「📤 全データ書出し」でバックアップしてください。</div>
 </section>
 
 <!-- ══════════ SECURITY ══════════ -->
 <section id="security">
-<h2>🔐 セキュリティ</h2>
+<h2>🔐 入室コード</h2>
+<p>URLを知っていても、入室コードがないと使えないようにする仕組みです。</p>
 
-<h3>入室コード</h3>
-<p>URLを知っていてもコードなしでは使えません。メンバーへはLINEでコードを共有します。</p>
 <div class="card green">
-  <div class="card-title">設定手順</div>
-  ⚙️ 設定 → 最下部「🔐 入室コード」→ コードを入力 → 「設定」ボタン → メンバーにLINEで共有
+  <div class="card-title">設定のしかた <span class="tag admin">管理者のみ</span></div>
+  ⚙️ 設定 → いちばん下の「🔐 入室コード」→ コードを入力 →「設定」→ メンバーにLINEで共有
 </div>
-<div class="warn-box">コードは推測されにくい文字列を使用してください。定期的に変更することを推奨します。</div>
 
-<h3>マイプロフィール（自分の端末認証）</h3>
-<p>ヘッダーの 👤 から自分を設定。PINコードを設定すると他の端末で成りすまされなくなります。</p>
+<table>
+<tr><th>こんなとき</th><th>どうなる？</th></tr>
+<tr><td>アプリを開いたとき</td><td>「入室コードを確認しています…」と出て、正しいコードかどうかを確かめます。</td></tr>
+<tr><td>コードが変わったとき</td><td>次に開いたとき（または画面に戻ったとき）に、新しいコードの入力を求められます。</td></tr>
+<tr><td>電波が悪くて確認できない</td><td>「入室コードを確認できませんでした」と出ます。電波のよい所で「再試行」を押してください。</td></tr>
+</table>
 
-<h3>管理者権限</h3>
-<p>管理者は「👑 運営管理」から設定。管理者が設定されると、管理者以外は閲覧と自分の状態変更のみになります。</p>
+<div class="warn-box">コードは推測されにくい文字にして、ときどき変えるのがおすすめです。URLとコードは別々に送ると、より安全です。</div>
 </section>
 
 <!-- ══════════ SHARE ══════════ -->
 <section id="share">
-<h2>🔗 共有・公開方法</h2>
+<h2>🔗 共有・困ったとき</h2>
 
-<h3>現在の構成（GitHub Pages + Firebase）</h3>
-<div class="card">
-  <p style="margin:0;font-size:13px;color:var(--text2)">
-    アプリURL（GitHub Pages）でHTMLを配信 → 全員が同じURLでアクセス<br>
-    Firebase Realtime Database → 管理者の操作がリアルタイムで全員に反映
-  </p>
-</div>
-
-<h3>メンバーへの共有手順</h3>
+<h3>メンバーへの共有</h3>
 <div class="steps">
-  <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">アプリのURLをLINEグループに貼る</div><div class="step-desc">例：https://ユーザー名.github.io/tachibana-badminton/</div></div></div>
-  <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">入室コードを別途共有</div><div class="step-desc">セキュリティのため、URLと入室コードは別々に共有することを推奨。</div></div></div>
-  <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">ホーム画面への追加を案内</div><div class="step-desc">iPhone: Safari → 共有 → ホーム画面に追加。アプリのように使えます。</div></div></div>
+  <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">アプリのURLをLINEグループに貼る</div><div class="step-desc">https://tachibanabadmintonclub-png.github.io/tachibana-badminton/</div></div></div>
+  <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">入室コードを別に送る</div></div></div>
+  <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">ホーム画面への追加を案内</div><div class="step-desc">iPhone：Safari →「共有」→「ホーム画面に追加」</div></div></div>
 </div>
 
-<h3>HTMLの更新方法</h3>
-<div class="steps">
-  <div class="step"><div class="step-num">1</div><div class="step-body"><div class="step-title">新しいHTMLをダウンロード</div><div class="step-desc">ファイル名を index.html に変更する。</div></div></div>
-  <div class="step"><div class="step-num">2</div><div class="step-body"><div class="step-title">GitHubリポジトリにアップロード</div><div class="step-desc">リポジトリの「Add file」→「Upload files」から index.html をアップロード。</div></div></div>
-  <div class="step"><div class="step-num">3</div><div class="step-body"><div class="step-title">ブラウザをハードリフレッシュ</div><div class="step-desc">PC: Ctrl+Shift+R、スマホ: ページを再読み込みして最新版を反映。</div></div></div>
-</div>
-
-<div class="tip">Firebaseのセキュリティルール期限（2026年5月29日）が切れる前に延長が必要です。Firebaseコンソールのルールタブで日付を更新してください。</div>
+<h3>困ったとき</h3>
+<table>
+<tr><th>こんなとき</th><th>やってみること</th></tr>
+<tr><td>新しい版のはずなのに、画面が古いまま</td><td>ページを再読み込み（PCは Ctrl+Shift+R）。ホーム画面のアプリは一度閉じて開き直す。版の番号は ☰ の上に出ています。</td></tr>
+<tr><td>組み合わせがほかのスマホに出ない</td><td>操作した人が管理者か抽選担当か確認する（☰ → 🎯 抽選担当）。☰ の点が緑（接続中）かも確認。</td></tr>
+<tr><td>知らない今日のデータが出ている</td><td>📋本日タブの「🔄 最初からやり直す」で消す。</td></tr>
+<tr><td>間違えて操作した</td><td>コート画面の下の「↩」で1つずつ戻せます。</td></tr>
+</table>
 
 <div class="div"></div>
-<p style="text-align:center;color:var(--text3);font-size:12px">Tachibana Badminton v0.0.1 使い方ガイド</p>
+<p style="text-align:center;color:var(--text3);font-size:12px">Tachibana Badminton v0.0.10 使い方ガイド</p>
 </section>
 
 </main>
