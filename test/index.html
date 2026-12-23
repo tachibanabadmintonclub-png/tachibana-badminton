@@ -51,6 +51,7 @@ button{font-family:inherit;cursor:pointer}
 .round-hd b{color:var(--text);font-size:13px}
 .round-tag{font-size:10px;padding:1px 8px;border-radius:100px;border:1px solid var(--border)}
 .round.playing .round-tag{border-color:var(--accent);color:var(--accent);background:var(--accent-a)}
+.del-btn{font-size:11px;color:#ffb3c7;background:transparent;border:1px solid rgba(255,143,200,.45);border-radius:100px;padding:1px 9px}
 .read-btn{margin-left:auto;font-size:11px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:100px;padding:2px 10px}
 .round-grid{display:grid;grid-template-columns:var(--cols);gap:5px;align-items:start}
 .col{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -62,16 +63,16 @@ button{font-family:inherit;cursor:pointer}
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:opacity .12s, transform .08s}
 .card .nm{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(14px,4.4vw,22px);line-height:1.2;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .card.long .nm{font-size:clamp(12px,3.5vw,19px)}
-.card.lv2{background:var(--lv2-a);border-color:var(--lv2)}
-.card.lv1{background:var(--lv1-a);border-color:var(--lv1)}
-.card.lv0{background:var(--lv0-a);border-color:var(--lv0)}
-/* 前の試合で休んでいた人が入った：ふちを二重線に */
-.card.back{border-width:4px;border-style:double;padding:5px 3px 5px 4px}
+.card.lv2{background:var(--lv2-a)}
+.card.lv1{background:var(--lv1-a)}
+.card.lv0{background:var(--lv0-a)}
+/* 前の試合に出ていなかった人（休憩・遅れて来た人）だけ、うすい点線でかこう */
+.card.back{border:1.5px dotted rgba(255,255,255,.6)}
 .col.rest .card{padding:4px 4px 4px 5px}
 .col.rest .card .nm{font-size:clamp(11px,3.1vw,15px)}
 .card.empty{background:transparent;border:2px dashed var(--border);color:var(--text3);font-weight:400;justify-content:center;font-size:12px;min-height:38px}
 /* 休憩中（本日タブで休憩）：かわいいグレー */
-.card.resting{background:var(--gray-a);border:1.5px dashed rgba(205,198,220,.55);color:var(--gray)}
+.card.resting{background:var(--gray-a);color:var(--gray)}
 .card.resting .nm{text-shadow:none}
 .card.resting .nm::before{content:"💤";font-size:.8em;margin-right:2px}
 .card.pin::after{content:"📌";position:absolute;top:-5px;right:-3px;font-size:10px}
@@ -114,6 +115,11 @@ button{font-family:inherit;cursor:pointer}
 .seg button.on.in{background:var(--accent);color:#2a0f1e;font-weight:700}
 .seg button.on.rest{background:#8d84a8;color:#fff;font-weight:700}
 .seg button.on.out{background:#3d3658;color:#fff;font-weight:700}
+.mrow.off{opacity:.5}
+.mrow.off .nm{font-weight:500}
+.all-row{display:flex;gap:8px;margin-bottom:10px}
+.all-row button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:14px;font-weight:700}
+.late-tag{font-size:10px;color:#ffe08a;margin-left:4px}
 
 /* メニュー・設定 */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:none}
@@ -171,6 +177,7 @@ button{font-family:inherit;cursor:pointer}
 <div class="pane" id="pane-today">
   <div class="today">
     <div class="today-sum" id="today-sum"></div>
+    <div class="all-row"><button onclick="setAll('in')">✅ 全選択</button><button onclick="setAll('off')">⬜ 全解除</button></div>
     <div id="today-list"></div>
   </div>
 </div>
@@ -180,7 +187,7 @@ button{font-family:inherit;cursor:pointer}
   <div class="hint" id="hint"></div>
   <div class="btn-row">
     <button class="bbtn small" onclick="undo()" aria-label="元に戻す">↩</button>
-    <button class="bbtn" id="plan-btn" onclick="planButton()">🎲 次の試合を組む</button>
+    <button class="bbtn" id="plan-btn" onclick="planButton()">🎲 次を組む</button>
     <button class="bbtn primary" id="start-btn" onclick="startNext()">▶ 開始</button>
   </div>
 </div>
@@ -206,18 +213,20 @@ button{font-family:inherit;cursor:pointer}
   <h2>設定</h2>
   <div class="set-row"><div class="lbl">コート数</div><div class="seg" id="seg-courts"></div></div>
   <div class="set-row"><div class="lbl">コートのレベル（列の見出しをタップしても変えられます）</div><div id="court-lv-set"></div></div>
-  <div class="set-row"><div class="lbl">先に組んでおく試合数</div><div class="seg" id="seg-ahead"></div></div>
-  <div class="set-row"><label><input type="checkbox" id="chk-auto" onchange="setAuto(this.checked)"> 開始のたびに、予定の試合を自動で組み直す（📌 手で置いたカードはそのまま）</label></div>
+  <div class="set-row"><label><input type="checkbox" id="chk-autonext" onchange="setOpt('autoNext',this.checked)"> 開始したら、次の試合を自動で1つ組む</label></div>
+  <div class="set-row"><label><input type="checkbox" id="chk-auto" onchange="setOpt('auto',this.checked)"> 開始や参加者の変更のたびに、予定の試合を組み直す（📌 手で置いたカードはそのまま）</label></div>
+  <div class="set-row"><label><input type="checkbox" id="chk-late" onchange="setOpt('latePri',this.checked)"> 遅れて来た人・休憩明けの人を優先する（試合数は今いる人の一番少ない人にそろえて数える）</label></div>
   <div class="set-row"><label><input type="checkbox" id="chk-hidedone" onchange="setHideDone(this.checked)"> 終わった試合は直近2つだけ表示</label></div>
   <div class="set-row"><button class="mi" onclick="soon('従来の画面への切り替え')">🔁 従来の画面に切り替える<small>本番では、今までの抽選画面に戻せます</small></button></div>
   <div class="legend">
     <b>見かた</b><br>
-    <span class="sw" style="background:var(--lv2-a);border-color:var(--lv2)"></span>強
-    <span class="sw" style="background:var(--lv1-a);border-color:var(--lv1)"></span>普
-    <span class="sw" style="background:var(--lv0-a);border-color:var(--lv0)"></span>緩
-    <span class="sw" style="background:var(--gray-a);border-color:var(--gray);border-style:dashed"></span>休憩中<br>
+    <span class="sw" style="background:var(--lv2-a);border-color:transparent"></span>強
+    <span class="sw" style="background:var(--lv1-a);border-color:transparent"></span>普
+    <span class="sw" style="background:var(--lv0-a);border-color:transparent"></span>緩
+    <span class="sw" style="background:var(--gray-a);border-color:transparent"></span>休憩中<br>
     名前の右の縦ゲージ ＝ 今日の試合数（1本5試合×2本）<br>
-    ふちが二重線 ＝ 前の試合で休んでいて、この試合に入る人<br>
+    うすい点線のわく ＝ 前の試合に出ていなかった人（休憩・遅れて来た人）<br>
+    「🗑 削除」＝ 予定の試合を取り消す（予定だけ）<br>
     📌 ＝ 手で置いたカード（自動で組み直しても動かない）<br>
     カードをタップ ＝ その人の動きを点線で表示<br>
     予定の試合で、選んだ後に同じ試合の別カードをタップ ＝ 入れ替え（長押しドラッグでも可）<br>
@@ -233,7 +242,7 @@ button{font-family:inherit;cursor:pointer}
 /* ============================================================
    試作：新しいコート画面（Firebase なし・この端末の localStorage のみ）
 ============================================================ */
-var KEY='bm_proto_v2';
+var KEY='bm_proto_v3';
 var LV_NAME=['緩','普','強'];
 var DEMO=[['田中',2],['佐藤',2],['鈴木',1],['高橋',2],['伊藤',1],['渡辺',0],['山本',1],['中村',2],['小林',0],
           ['加藤',1],['吉田',1],['山田',0],['佐々木',2],['山口',1],['松本',0],['井上',1],['木村',2],['林',0]];
@@ -243,8 +252,9 @@ var st=null, hist=[], sel=null; // sel={id, r, pos}
 function defaultCourtLv(n){ var d={2:[2,0],3:[2,'all',0],4:[2,1,'all',0]}; return (d[n]||[]).slice(); }
 function defaultState(){
   var members=DEMO.map(function(d,i){return {id:i+1,name:d[0],level:d[1]};});
-  var status={}; members.forEach(function(m){status[m.id]='in';});
-  return {members:members,status:status,courts:3,courtLv:defaultCourtLv(3),ahead:1,auto:true,hideDone:false,seed:0,rounds:[]};
+  var status={}; members.forEach(function(m){status[m.id]='off';}); // 最初は全員「不参加」→ 本日タブで選ぶ
+  return {members:members,status:status,courts:3,courtLv:defaultCourtLv(3),auto:true,autoNext:true,latePri:true,hideDone:false,seed:0,
+          offset:{},pri:{},rounds:[]};
 }
 function load(){ try{ st=JSON.parse(localStorage.getItem(KEY)); }catch(e){ st=null; } if(!st||!st.members) st=defaultState(); }
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){} }
@@ -269,6 +279,19 @@ function pairsBefore(i){
   });
   return p;
 }
+function playedSince(from,to,id){ for(var k=from;k<to;k++) if(playedIn(k,id)) return true; return false; }
+function anyStarted(){ return st.rounds.some(function(r){return r.state!=='planned';}); }
+// 遅れて来た人・休憩明けの人：試合数を「今いる人の最少」にそろえて数え、次の試合で優先する
+function applyLate(id){
+  if(!st.latePri || !anyStarted()) return;
+  var idx=firstPlanned(); if(idx<0) idx=st.rounds.length;
+  var counts=countsBefore(idx);
+  var others=activeIds().filter(function(x){return x!==id;});
+  if(!others.length) return;
+  var base=Math.min.apply(null,others.map(function(x){ return counts[x]+(st.offset[x]||0); }));
+  st.offset[id]=Math.max(st.offset[id]||0, base-counts[id]);
+  st.pri[id]=idx;
+}
 function playedIn(i,id){ if(i<0||!st.rounds[i]) return false; return st.rounds[i].courts.some(function(ct){return ct.indexOf(id)>=0;}); }
 
 /* ---------- 1試合分を組む（📌 は固定） ---------- */
@@ -284,7 +307,11 @@ function planRound(i){
   // 試合数が少ない人 → 直前に出ていない人 → 同点は組むたびに変わる順で
   var seed=(r.seed||0);
   pool.sort(function(a,b){
-    function sc(id){ return counts[id]*100 + (playedIn(i-1,id)?50:0) + ((id*7+r.no*13+seed*31)%17)/17; }
+    function sc(id){
+      var eff=counts[id]+((st.offset&&st.offset[id])||0);              // 遅れて来た人は数をそろえて比べる
+      var late=(st.pri&&st.pri[id]!==undefined&&i>=st.pri[id]&&!playedSince(st.pri[id],i,id))?-60:0; // まだ出ていなければ優先
+      return eff*100 + late + (playedIn(i-1,id)?50:0) + ((id*7+r.no*13+seed*31)%17)/17;
+    }
     return sc(a)-sc(b);
   });
   var free=N*4-Object.keys(locks).length;
@@ -327,36 +354,39 @@ function recomputeRest(i){
 }
 function planFrom(i){ for(var k=Math.max(0,i);k<st.rounds.length;k++) if(st.rounds[k].state==='planned') planRound(k); }
 function firstPlanned(){ for(var k=0;k<st.rounds.length;k++) if(st.rounds[k].state==='planned') return k; return -1; }
-function topUp(){
-  var planned=st.rounds.filter(function(r){return r.state==='planned';}).length;
-  while(planned<st.ahead){
-    st.rounds.push({no:st.rounds.length+1,state:'planned',courts:[],rest:[],locks:{},forcedRest:[],seed:st.seed});
-    planRound(st.rounds.length-1); planned++;
-  }
+function addNext(){
+  st.rounds.push({no:st.rounds.length+1,state:'planned',courts:[],rest:[],locks:{},forcedRest:[],seed:st.seed});
+  planRound(st.rounds.length-1);
+  return st.rounds.length-1;
+}
+function deleteRound(i){
+  var r=st.rounds[i]; if(!r||r.state!=='planned') return;
+  if(!confirm('第'+r.no+'試合の予定を削除しますか？')) return;
+  snap();
+  st.rounds.splice(i,1);
+  st.rounds.forEach(function(x,k){ x.no=k+1; });
+  Object.keys(st.pri||{}).forEach(function(id){ if(st.pri[id]>i) st.pri[id]--; });
+  planFrom(i); // 後ろの予定は試合数に合わせて組み直す
+  sel=null; save(); render(); toast('予定を削除しました');
 }
 
 /* ---------- ボタン ---------- */
+// 「次を組む」：予定の試合を1つ後ろに追加する
 function planButton(){
   if(activeIds().length<4){ toast('参加者が4人以上必要です（📋本日タブ）'); return; }
-  var fp=firstPlanned();
-  if(fp<0){ snap(); topUp(); sel=null; save(); render(); toast('次の試合を組みました'); setTimeout(function(){ scrollToRound(firstPlanned()); },60); return; }
-  // すでに予定がある → 別の組み合わせで組み直す
-  var hasPin=st.rounds.some(function(r){ return r.state==='planned' && (Object.keys(r.locks||{}).length || (r.forcedRest||[]).length); });
-  if(hasPin && !confirm('手で置いたカード（📌）も含めて、予定の試合を組み直しますか？')) return;
-  snap(); st.seed=(st.seed||0)+1;
-  st.rounds.forEach(function(r){ if(r.state==='planned'){ r.locks={}; r.forcedRest=[]; r.seed=st.seed; } });
-  planFrom(fp);
-  sel=null; save(); render(); toast('別の組み合わせにしました');
+  snap(); var i=addNext();
+  sel=null; save(); render(); toast('第'+st.rounds[i].no+'試合の予定を追加しました');
+  setTimeout(function(){ scrollToRound(i); },60);
 }
 function startNext(){
   var fp=firstPlanned();
-  if(fp<0){ planButton(); return; }
+  if(fp<0){ planButton(); toast('次の試合を組みました。確認して「開始」を押してください'); return; }
   snap();
   st.rounds.forEach(function(r){ if(r.state==='playing') r.state='done'; });
   st.rounds[fp].state='playing';
   recomputeRest(fp);
-  topUp();
   if(st.auto) planFrom(fp+1);
+  if(st.autoNext && firstPlanned()<0 && activeIds().length>=4) addNext();
   sel=null; save(); render();
   toast('第'+st.rounds[fp].no+'試合を開始しました');
   setTimeout(function(){ scrollToRound(fp); },60);
@@ -396,7 +426,7 @@ function render(){
   document.getElementById('colhead').innerHTML=h;
   var wrap=document.getElementById('rounds');
   if(!st.rounds.length){
-    wrap.innerHTML='<div class="empty-board">まだ試合がありません。<br>下の「🎲 次の試合を組む」を押すと、<br>次の試合の組み合わせが並びます。</div>';
+    wrap.innerHTML='<div class="empty-board">まだ試合がありません。<br>① 📋本日タブで参加者を選ぶ（✅全選択も可）<br>② 下の「🎲 次を組む」で試合の予定を作る<br>③「▶ 開始」で試合開始</div>';
   } else {
     var lastDone=-1; st.rounds.forEach(function(r,i){ if(r.state==='done') lastDone=i; });
     wrap.innerHTML=st.rounds.map(function(r,i){
@@ -405,7 +435,6 @@ function render(){
     }).join('');
   }
   var fp=firstPlanned();
-  document.getElementById('plan-btn').textContent= fp>=0 ? '🎲 組み直す' : '🎲 次の試合を組む';
   document.getElementById('start-btn').textContent= fp>=0 ? '▶ 第'+st.rounds[fp].no+'試合を開始' : '▶ 開始';
   document.getElementById('board').classList.toggle('has-sel',!!sel);
   renderHint(); renderToday(); renderSettings();
@@ -426,9 +455,10 @@ function cardHtml(id,count,pos,extra){
 function posAttr(p){ return 'data-r="'+p.r+'" data-kind="'+p.kind+'"'+(p.kind==='c'?' data-c="'+p.c+'" data-s="'+p.s+'"':''); }
 function roundHtml(r,i){
   var counts=countsBefore(i);
-  var prevRest={}; if(i>0) (st.rounds[i-1].rest||[]).forEach(function(id){prevRest[id]=1;});
+  var prevOn={}; if(i>0) st.rounds[i-1].courts.forEach(function(ct){ ct.forEach(function(id){ if(id) prevOn[id]=1; }); });
   var tag= r.state==='done'?'✓ 終了': r.state==='playing'?'▶ 試合中':'予定';
   var h='<div class="round '+r.state+'" id="round-'+i+'"><div class="round-hd"><b>第'+r.no+'試合</b><span class="round-tag">'+tag+'</span>'
+    +(r.state==='planned'?'<button class="del-btn" onclick="deleteRound('+i+')">🗑 削除</button>':'')
     +(r.state!=='done'?'<button class="read-btn" onclick="openReader('+i+')">📣 読み上げ</button>':'')+'</div><div class="round-grid">';
   for(var c=0;c<st.courts;c++){
     var ct=r.courts[c]||[null,null,null,null];
@@ -436,7 +466,7 @@ function roundHtml(r,i){
     for(var s=0;s<4;s++){
       var id=ct[s];
       var extra=(r.state==='planned'&&r.locks&&r.locks[c+'-'+s]===id&&id)?' pin':'';
-      if(id && prevRest[id]) extra+=' back'; // 前の試合で休んでいた人
+      if(id && i>0 && !prevOn[id]) extra+=' back'; // 前の試合に出ていなかった人
       h+=cardHtml(id,(counts[id]||0)+1,{r:i,kind:'c',c:c,s:s},extra);
     }
     h+='</div>';
@@ -456,7 +486,7 @@ function roundHtml(r,i){
 }
 function renderHint(){
   var el=document.getElementById('hint');
-  if(!st.rounds.length){ el.innerHTML='📋本日で参加者を確認 → 🎲で次の試合を組む'; return; }
+  if(!st.rounds.length){ el.innerHTML='📋本日で参加者を選ぶ → 🎲 次を組む → ▶ 開始'; return; }
   if(sel){
     var m=mem(sel.id);
     el.innerHTML='<b>'+esc(m?m.name:'')+'</b> さんの動きを表示中'+(editable(sel.r)?'｜同じ試合の別カードをタップで入れ替え':'')+'｜もう一度タップで解除';
@@ -577,31 +607,48 @@ document.addEventListener('touchcancel',pressCancel);
 board.addEventListener('mousedown',function(e){ var el=cardFrom(e.target); if(!el) return; pressStart(el,e.clientX,e.clientY); });
 document.addEventListener('mousemove',function(e){ if(drag) pressMove(e.clientX,e.clientY,null); });
 document.addEventListener('mouseup',function(){ pressEnd(); });
-board.addEventListener('click',function(e){ if(!cardFrom(e.target) && !e.target.closest('.read-btn') && sel){ sel=null; render(); } });
+board.addEventListener('click',function(e){ if(!cardFrom(e.target) && !e.target.closest('.read-btn,.del-btn') && sel){ sel=null; render(); } });
 window.addEventListener('resize',function(){ requestAnimationFrame(drawLines); setHdrH(); });
 
 /* ---------- 本日タブ ---------- */
 function renderToday(){
   var fp=firstPlanned(); var counts=countsBefore(fp<0?st.rounds.length:fp); // 予定は含めない
   var n=activeIds().length, r=st.members.filter(function(m){return st.status[m.id]==='rest';}).length;
+  var gone=st.members.filter(function(m){return st.status[m.id]==='out';}).length;
   var d=new Date(), wd='日月火水木金土'.charAt(d.getDay());
-  document.getElementById('today-sum').innerHTML=(d.getMonth()+1)+'/'+d.getDate()+'('+wd+')　参加 <b>'+n+'</b>人　休憩 '+r+'人<br><span style="font-size:11px">（'+st.courts+'コート＝'+(st.courts*4)+'人が試合、残りは休憩）</span>';
+  document.getElementById('today-sum').innerHTML=(d.getMonth()+1)+'/'+d.getDate()+'('+wd+')　参加 <b>'+n+'</b>人　休憩 '+r+'人　帰宅 '+gone+'人<br><span style="font-size:11px">（'+st.courts+'コート＝'+(st.courts*4)+'人が試合、残りは休憩）</span>';
   var list=st.members.slice().sort(function(a,b){return b.level-a.level||a.id-b.id;});
   document.getElementById('today-list').innerHTML=list.map(function(m){
     var s=st.status[m.id];
-    function b(v,l){ return '<button class="'+v+(s===v?' on':'')+'" onclick="setStatus('+m.id+',\''+v+'\')">'+l+'</button>'; }
-    return '<div class="mrow"><span class="dot" style="background:var(--lv'+m.level+')"></span><span class="nm">'+esc(m.name)+'</span>'
+    // 「参加」は押すたびに ON／OFF
+    function b(v,l){ var to=(v==='in'&&s==='in')?'off':v; return '<button class="'+v+(s===v?' on':'')+'" onclick="setStatus('+m.id+',\''+to+'\')">'+l+'</button>'; }
+    var late=(st.offset&&st.offset[m.id])?'<span class="late-tag">⏰途中参加</span>':'';
+    return '<div class="mrow'+(s==='off'?' off':'')+'"><span class="dot" style="background:var(--lv'+m.level+')"></span><span class="nm">'+esc(m.name)+late+'</span>'
       +'<span class="cnt">'+LV_NAME[m.level]+'・'+(counts[m.id]||0)+'試合</span>'
       +'<div class="seg">'+b('in','参加')+b('rest','休憩')+b('out','帰宅')+'</div></div>';
   }).join('');
 }
 function setStatus(id,v){
-  snap(); st.status[id]=v;
+  snap();
+  var was=st.status[id]; st.status[id]=v;
+  if(v==='in' && was!=='in') applyLate(id); // 途中から入った人
   var fp=firstPlanned();
-  if(fp>=0){ planFrom(fp); }
+  if(fp>=0 && st.auto){ planFrom(fp); }
   st.rounds.forEach(function(r,i){ if(r.state==='playing') recomputeRest(i); });
   save(); render();
-  var m=mem(id); toast(m.name+'：'+(v==='in'?'参加':v==='rest'?'休憩':'帰宅')+(fp>=0?'（予定を組み直しました）':''));
+  var m=mem(id); toast(m.name+'：'+({in:'参加',off:'不参加',rest:'休憩',out:'帰宅'}[v])+(fp>=0&&st.auto?'（予定を組み直しました）':''));
+}
+function setAll(v){
+  if(v==='off' && anyStarted() && !confirm('全員を「不参加」にしますか？（試合の記録は残ります）')) return;
+  snap();
+  st.members.forEach(function(m){
+    var was=st.status[m.id];
+    if(v==='in'){ if(was==='out') return; st.status[m.id]='in'; if(was!=='in') applyLate(m.id); }
+    else st.status[m.id]='off';
+  });
+  var fp=firstPlanned(); if(fp>=0 && st.auto) planFrom(fp);
+  st.rounds.forEach(function(r,i){ if(r.state==='playing') recomputeRest(i); });
+  save(); render(); toast(v==='in'?'全員を参加にしました（帰宅の人を除く）':'全員を不参加にしました');
 }
 
 /* ---------- 設定 ---------- */
@@ -614,13 +661,14 @@ function seg(id,vals,cur,tpl,labels){
 }
 function renderSettings(){
   seg('seg-courts',[2,3,4],st.courts,'setCourts(#)');
-  seg('seg-ahead',[1,2,3,4],st.ahead,'setAhead(#)');
   var h=''; for(var c=0;c<st.courts;c++){
     h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="width:56px">コート'+(c+1)+'</span><div class="seg" id="seg-clv-'+c+'"></div></div>';
   }
   document.getElementById('court-lv-set').innerHTML=h;
   for(c=0;c<st.courts;c++) seg('seg-clv-'+c,[2,1,0,'all'],courtLv(c),'setCourtLv('+c+',#)',['強','普','緩','ALL']);
   document.getElementById('chk-auto').checked=!!st.auto;
+  document.getElementById('chk-autonext').checked=!!st.autoNext;
+  document.getElementById('chk-late').checked=!!st.latePri;
   document.getElementById('chk-hidedone').checked=!!st.hideDone;
 }
 function setCourts(n){
@@ -631,14 +679,7 @@ function setCourts(n){
   var fp=firstPlanned(); if(fp>=0) planFrom(fp);
   save(); render();
 }
-function setAhead(n){
-  snap(); st.ahead=n;
-  var planned=st.rounds.filter(function(r){return r.state==='planned';}).length;
-  while(planned>n){ st.rounds.pop(); planned--; }
-  if(st.rounds.length) topUp();
-  save(); render();
-}
-function setAuto(v){ st.auto=v; save(); }
+function setOpt(k,v){ st[k]=v; save(); }
 function setHideDone(v){ st.hideDone=v; save(); render(); }
 function resetProto(){ if(!confirm('試作データを最初の状態に戻しますか？')) return; st=defaultState(); hist=[]; sel=null; save(); closeDrawers(); render(); toast('最初の状態に戻しました'); }
 
