@@ -3,7 +3,7 @@
    STATE SCHEMA
 ============================================================ */
 const CURRENT_YEAR = new Date().getFullYear();
-const APP_VERSION = '0.0.3';
+const APP_VERSION = '0.0.4';
 
 let S = {
   version: APP_VERSION,
@@ -2195,17 +2195,71 @@ function cleanOldStorage(){
     function(){toDelete.forEach(function(k){localStorage.removeItem(k);}); renderData(); toast(toDelete.length+'件削除しました');},'削除する','danger');
 }
 
+/* ═══ 日本語ファイルの書き出し ═══ */
+// 例: バドミントン_メンバー一覧_2026年度_2026年12月23日.csv
+function jaFileName(kind, ext){
+  var d=new Date();
+  var pj=((getCurrentProject()||{}).name||'').replace(/[\\/:*?"<>|\s]+/g,'');
+  return 'バドミントン_'+kind+(pj?'_'+pj:'')+'_'+d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日.'+ext;
+}
+function downloadFile(filename, text, mime){
+  var blob=new Blob([text],{type:mime});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },3000); // iPhone で即解放すると失敗することがあるため
+}
+// CSV（Excel で文字化けしないよう先頭に BOM、改行は CRLF）
+function toCsv(rows){
+  return '\uFEFF'+rows.map(function(r){
+    return r.map(function(v){
+      v=(v==null)?'':String(v);
+      return /[",\r\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v;
+    }).join(',');
+  }).join('\r\n')+'\r\n';
+}
+function memberStatusJa(st){ return st==='resting'?'休憩中':st==='tired'?'限界':'通常'; }
+// メンバー一覧（見る用）
+function exportMembersCsv(){
+  var rows=[['名前','レベル','グループ','区分','累計試合数','今日の試合数','参加回数','最終参加日','状態','コメント']];
+  var list=S.members.slice().sort(function(a,b){
+    var la=getLevelById(a.levelId).order, lb=getLevelById(b.levelId).order;
+    if(la!==lb) return lb-la; // 強い順
+    return String(a.name).localeCompare(String(b.name),'ja');
+  });
+  list.forEach(function(m){
+    var g=getGroupById(m.groupId);
+    var attend=(S.sessions||[]).filter(function(s){ return s.participants&&s.participants.includes(m.id); }).length;
+    rows.push([m.name, getLevelById(m.levelId).name, g?g.name:'', m.type==='visitor'?'ビジター':'正規',
+      m.totalGames||0, m.todayGames||0, attend, m.lastDate||'', memberStatusJa(m.status), m.comment||'']);
+  });
+  downloadFile(jaFileName('メンバー一覧','csv'), toCsv(rows), 'text/csv');
+  toast('メンバー一覧を書き出しました（'+list.length+'人）');
+}
+// 試合履歴（見る用）：過去のセッション分＋今日の分
+function exportMatchesCsv(){
+  var rows=[['日付','試合番号','コート','開始','終了','チームA','チームB']];
+  function team(mt,i,j){
+    var n=mt.names||[];
+    return [n[i],n[j]].filter(function(x){return x;}).join('・');
+  }
+  function add(date, list){
+    (list||[]).slice().sort(function(a,b){return (a.no||0)-(b.no||0);}).forEach(function(mt){
+      rows.push([date, '第'+mt.no+'試合', 'コート'+mt.court, fmtHM(mt.start), mt.end?fmtHM(mt.end):'試合中', team(mt,0,1), team(mt,2,3)]);
+    });
+  }
+  (S.sessions||[]).slice().sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); })
+    .forEach(function(s){ add(s.date, s.matches); });
+  add(S.todayDate||todayStr(), S.todayMatches);
+  if(rows.length===1){ toast('まだ試合履歴がありません（v0.0.3 以降の試合から記録されます）'); return; }
+  downloadFile(jaFileName('試合履歴','csv'), toCsv(rows), 'text/csv');
+  toast('試合履歴を書き出しました（'+(rows.length-1)+'試合）');
+}
 function exportBackup(){
   const data=JSON.stringify(S, null, 2);
-  const blob=new Blob([data],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  const d=new Date();
-  a.href=url;
-  a.download=`badminton_backup_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  toast('エクスポートしました');
+  downloadFile(jaFileName('復元用_全データ','json'), data, 'application/json');
+  toast('全データを書き出しました（復元用）');
 }
 function triggerImport(){ document.getElementById('import-file').click(); }
 function importBackup(e){
@@ -2903,12 +2957,8 @@ function exportMembers(){
       };
     })
   };
-  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  var a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='bm_members_'+new Date().toISOString().slice(0,10)+'.json';
-  a.click(); URL.revokeObjectURL(a.href);
-  toast('メンバー情報をエクスポートしました');
+  downloadFile(jaFileName('復元用_メンバー','json'), JSON.stringify(data,null,2), 'application/json');
+  toast('メンバー情報を書き出しました（復元用）');
 }
 function importMembers(){
   confirmDialog(
