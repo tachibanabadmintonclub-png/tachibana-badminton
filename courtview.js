@@ -368,8 +368,8 @@ function nvRender(){
   }
   var N=nvN(), cols='repeat('+N+',minmax(0,1fr)) minmax(0,.95fr)';
   root.style.setProperty('--nv-cols',cols);
-  var tb=document.querySelector('.tab-bar');
-  if(tb) root.style.setProperty('--nv-top',((parseInt(getComputedStyle(tb).top)||0)+tb.offsetHeight)+'px');
+  var hd=document.querySelector('.header');
+  if(hd) root.style.setProperty('--nv-top',hd.offsetHeight+'px');
   var head=''; for(var c=0;c<N;c++) head+='<div class="nv-ch court'+(edit?' editable':'')+'"'+(edit?' onclick="nvCycleCourtLv('+c+')"':'')+'>コート'+(c+1)+nvLvIcon(nvCourtLv(c))+'</div>';
   head+='<div class="nv-ch rest">休憩</div>';
   var R=nvRounds(), body='';
@@ -404,6 +404,7 @@ function nvRender(){
   requestAnimationFrame(nvDrawLines);
 }
 function nvOnTab(tab){
+  var mb=document.querySelector('.nvh-menu'); if(mb) mb.classList.toggle('on', tab!=='court' && tab!=='today');
   var on=nvEnabled() && tab==='court' && nvCanEdit();
   var b=document.getElementById('nv-bottom'); if(b) b.classList.toggle('on',on);
   document.body.classList.toggle('nv-on',on);
@@ -508,3 +509,21 @@ document.addEventListener('click',function(e){
   if(e.target.closest && e.target.closest('#nv-board') && !nvCardFrom(e.target) && !e.target.closest('button')){ NV.sel=null; renderCourts(); }
 });
 window.addEventListener('resize',function(){ requestAnimationFrame(nvDrawLines); });
+
+/* ============================================================
+   ☰ メニュー
+============================================================ */
+function nvmOpen(){
+  if(typeof enforceClubCodeGuard==='function' && !enforceClubCodeGuard(nvmOpen)) return;
+  try{ updateHeaderProjectNav(); renderDrawOfficerBadge(); updateIdentityPill(); }catch(e){}
+  document.getElementById('nvm').classList.add('on'); document.getElementById('nvm-bd').classList.add('on');
+}
+function nvmClose(){
+  var m=document.getElementById('nvm'), b=document.getElementById('nvm-bd');
+  if(m) m.classList.remove('on'); if(b) b.classList.remove('on');
+}
+function nvmGo(fn){ nvmClose(); if(typeof fn==='function') fn(); }
+function nvmManual(){
+  if(typeof enforceClubCodeGuard==='function' && !enforceClubCodeGuard(nvmManual)) return;
+  window.location.href='manual.html';
+}

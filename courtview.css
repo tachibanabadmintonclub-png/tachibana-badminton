@@ -99,3 +99,28 @@ body.nv-on .toast{bottom:calc(128px + env(safe-area-inset-bottom))}
 body:has(.modal-bd.open) .nv-bottom,
 body:has(.confirm-overlay.open) .nv-bottom,
 body:has(#code-overlay) .nv-bottom{display:none}
+
+/* ===== ヘッダー：☰［コート］［本日］⚙️ ===== */
+.header.nvh{padding:6px 8px;padding-top:calc(6px + env(safe-area-inset-top));gap:6px}
+.nvh-menu{position:relative;font-size:18px}
+.nvh-menu .fb-dot{position:absolute;top:4px;right:4px;margin:0;width:7px;height:7px}
+.nvh-tab{flex:1;height:40px;border-radius:12px;border:1px solid var(--border);background:var(--bg2);color:var(--text2);font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap}
+.nvh-tab.active{background:var(--nv-accent-a);border-color:var(--nv-accent);color:var(--nv-accent)}
+
+/* ===== ☰ メニュー ===== */
+.nvm-bd{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:180;display:none}
+.nvm-bd.on{display:block}
+.nvm{position:fixed;top:0;bottom:0;left:0;width:min(310px,86vw);background:var(--bg2);border-right:1px solid var(--border);z-index:190;transform:translateX(-102%);transition:transform .2s;padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));overflow:auto}
+.nvm.on{transform:none}
+.nvm-head{margin-bottom:8px}
+.nvm-sub{font-size:11px;color:var(--text3);margin-top:4px;display:flex;gap:10px;align-items:center}
+.nvm-proj{display:flex;align-items:center;gap:6px;margin:8px 0 12px;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--bg3)}
+.nvm-proj .hdr-btn{width:32px;height:32px;font-size:12px}
+#hdr-proj-name{flex:1;min-width:0;text-align:center;color:var(--accent);font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nvm-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--bg3);color:var(--text);font-size:14px;font-weight:600;margin-bottom:6px;text-align:left;font-family:inherit;cursor:pointer}
+.nvm-item.active{border-color:var(--nv-accent);background:var(--nv-accent-a)}
+.nvm-ic{flex:0 0 34px;height:34px;border-radius:10px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px}
+.nvm-tx{flex:1;min-width:0}
+.nvm-tx small{display:block;font-size:10px;font-weight:400;margin-top:1px}
+.nvm-note{color:var(--text3)}
+#draw-officer-badge{color:var(--nv-accent)}

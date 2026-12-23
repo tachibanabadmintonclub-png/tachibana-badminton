@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BadmintonDraw">
 <meta name="theme-color" content="#070c18">
-<title>Tachibana Badminton v0.0.7</title>
+<title>Tachibana Badminton v0.0.8</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=0.0.7">
-<link rel="stylesheet" href="courtview.css?v=0.0.7">
+<link rel="stylesheet" href="app.css?v=0.0.8">
+<link rel="stylesheet" href="courtview.css?v=0.0.8">
 
 
 <!-- Firebase SDK -->
@@ -29,38 +29,33 @@
   </div>
 </div>
 
-<!-- HEADER: compact single-row -->
-<div class="header" style="padding:4px 10px;gap:6px">
-  <!-- Left: logo + date + FB status inline -->
-  <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;overflow:hidden">
-    <div class="hdr-logo" style="font-size:13px;white-space:nowrap">Tachibana <span style="color:var(--text2);font-size:12px">BM</span><span style="color:var(--text3);font-size:9px;margin-left:2px">v0.0.7</span></div>
-    <div class="hdr-date" id="hdr-date" style="font-size:10px;color:var(--text3);white-space:nowrap"></div>
-    <div id="fb-status" title="Firebase接続状態" style="display:flex;align-items:center;gap:3px;flex-shrink:0"><span class="fb-dot offline" id="fb-dot"></span><span id="fb-status-text" style="font-size:9px;color:var(--text3)">-</span></div>
-  </div>
-  <!-- Center: year nav -->
-  <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
-    <button class="hdr-btn" id="hdr-prev-proj" onclick="prevProject()" title="前の年度" style="width:22px;height:22px;font-size:10px">◀</button>
-    <div id="hdr-proj-name" onclick="openModal('modal-project')" style="font-size:10px;color:var(--accent);font-weight:600;cursor:pointer;white-space:nowrap;max-width:72px;overflow:hidden;text-overflow:ellipsis;text-align:center;padding:0 2px">-</div>
-    <button class="hdr-btn" id="hdr-next-proj" onclick="nextProject()" title="次の年度" style="width:22px;height:22px;font-size:10px">▶</button>
-    <button class="hdr-btn" onclick="openNewProjectQuick()" title="新年度開始" style="width:22px;height:22px;font-size:11px">＋</button>
-    <button class="hdr-btn" onclick="openDrawOfficerModal()" title="抽選担当設定" id="draw-officer-hdr-btn" style="width:28px;height:28px;font-size:14px">🎯</button>
-    <div id="draw-officer-badge" style="display:none;font-size:9px;color:var(--accent);font-weight:600;white-space:nowrap;max-width:50px;overflow:hidden;text-overflow:ellipsis"></div>
-  </div>
-  <!-- Right: action buttons -->
-  <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
-    <button class="hdr-btn" id="id-pill-btn" onclick="openIdentityModal()" title="マイプロフィール" style="font-size:16px;width:28px;height:28px">👤</button>
-    <a class="hdr-btn" href="#" onclick="if(enforceClubCodeGuard(function(){ window.location.href='manual.html'; })){ window.location.href='manual.html'; } return false;" title="使い方ガイド" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px">❓</a>
-    <button class="hdr-btn" onclick="openModal('modal-settings')" title="設定" style="width:28px;height:28px">⚙️</button>
-  </div>
+<!-- HEADER：☰［コート］［本日］⚙️ の1列。ほかの機能は ☰ メニューへ -->
+<div class="header nvh">
+  <button class="hdr-btn nvh-menu" onclick="nvmOpen()" title="メニュー" aria-label="メニュー">☰<span class="fb-dot offline" id="fb-dot"></span></button>
+  <button class="nvh-tab active" id="tab-court" onclick="switchTab('court')">🏸 コート</button>
+  <button class="nvh-tab" id="tab-today" onclick="switchTab('today')">📋 本日</button>
+  <button class="hdr-btn" onclick="openModal('modal-settings')" title="設定" aria-label="設定">⚙️</button>
 </div>
 
-<!-- TAB BAR: sticky, part of header area -->
-<div class="tab-bar" style="margin:0;border-radius:0;border-left:0;border-right:0;border-top:0;padding:3px 8px;position:sticky;top:37px;z-index:99;background:var(--bg2)">
-  <button class="tab active" id="tab-court"   onclick="switchTab('court')"  ><span class="tab-icon">🏸</span>コート</button>
-  <button class="tab"        id="tab-today"   onclick="switchTab('today')"  ><span class="tab-icon">📋</span>本日</button>
-  <button class="tab"        id="tab-member"  onclick="switchTab('member')" ><span class="tab-icon">👥</span>メンバー</button>
-  <button class="tab"        id="tab-history" onclick="switchTab('history')"><span class="tab-icon">📊</span>成績</button>
-  <button class="tab"        id="tab-data"    onclick="switchTab('data')"   ><span class="tab-icon">💾</span>データ</button>
+<!-- ☰ メニュー（以前ヘッダーとタブにあった機能。ボタンの id は従来のまま） -->
+<div class="nvm-bd" id="nvm-bd" onclick="nvmClose()"></div>
+<div class="nvm" id="nvm">
+  <div class="nvm-head">
+    <div class="hdr-logo" style="font-size:16px">Tachibana <span style="color:var(--text2);font-size:12px">BM</span><span style="color:var(--text3);font-size:9px;margin-left:2px">v0.0.8</span></div>
+    <div class="nvm-sub"><span class="hdr-date" id="hdr-date"></span><span id="fb-status-text">-</span></div>
+  </div>
+  <div class="nvm-proj">
+    <button class="hdr-btn" id="hdr-prev-proj" onclick="prevProject()" title="前の年度">◀</button>
+    <div id="hdr-proj-name" onclick="nvmGo(function(){ openModal('modal-project'); })" title="年度の一覧">-</div>
+    <button class="hdr-btn" id="hdr-next-proj" onclick="nextProject()" title="次の年度">▶</button>
+    <button class="hdr-btn" onclick="nvmGo(openNewProjectQuick)" title="新年度開始">＋</button>
+  </div>
+  <button class="nvm-item" onclick="nvmGo(openDrawOfficerModal)"><span class="nvm-ic" id="draw-officer-hdr-btn">🎯</span><span class="nvm-tx">抽選担当<small id="draw-officer-badge" style="display:none"></small><small class="nvm-note">今日、組み合わせを決める人</small></span></button>
+  <button class="nvm-item" onclick="nvmGo(openIdentityModal)"><span class="nvm-ic" id="id-pill-btn">👤</span><span class="nvm-tx">自分の設定<small class="nvm-note">この端末の持ち主</small></span></button>
+  <button class="nvm-item" id="tab-member" onclick="nvmGo(function(){ switchTab('member'); })"><span class="nvm-ic">👥</span><span class="nvm-tx">メンバー<small class="nvm-note">登録・レベル・グループ</small></span></button>
+  <button class="nvm-item" id="tab-history" onclick="nvmGo(function(){ switchTab('history'); })"><span class="nvm-ic">📊</span><span class="nvm-tx">成績<small class="nvm-note">過去の参加・試合の記録</small></span></button>
+  <button class="nvm-item" id="tab-data" onclick="nvmGo(function(){ switchTab('data'); })"><span class="nvm-ic">💾</span><span class="nvm-tx">データ<small class="nvm-note">Excel 用の書き出し・バックアップ</small></span></button>
+  <button class="nvm-item" onclick="nvmGo(nvmManual)"><span class="nvm-ic">❓</span><span class="nvm-tx">使い方ガイド</span></button>
 </div>
 
 <div class="main">
@@ -575,8 +570,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="courtview.js?v=0.0.7"></script>
-<script src="app.js?v=0.0.7"></script>
+<script src="courtview.js?v=0.0.8"></script>
+<script src="app.js?v=0.0.8"></script>
 </body>
 </html><div class="toast" id="toast"></div>
 

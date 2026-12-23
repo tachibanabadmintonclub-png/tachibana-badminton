@@ -3,7 +3,7 @@
    STATE SCHEMA
 ============================================================ */
 const CURRENT_YEAR = new Date().getFullYear();
-const APP_VERSION = '0.0.7';
+const APP_VERSION = '0.0.8';
 
 let S = {
   version: APP_VERSION,
