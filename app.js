@@ -3,7 +3,7 @@
    STATE SCHEMA
 ============================================================ */
 const CURRENT_YEAR = new Date().getFullYear();
-const APP_VERSION = '0.0.4';
+const APP_VERSION = '0.0.5';
 
 let S = {
   version: APP_VERSION,
@@ -144,7 +144,7 @@ function fbApplyProjectData(d){
   d=fbNormalizeData(d);
   var inTs=d._ts||0;
   if(inTs>0 && inTs===fbLastPush) return; // 自分のエコー除外
-  if(isAdmin() && fbLastPush>0 && inTs>0 && inTs<fbLastPush) return; // 管理者は自分より古いデータ無視
+  if(canSyncWrite() && fbLastPush>0 && inTs>0 && inTs<fbLastPush) return; // 書き込み端末は自分より古いデータ無視
   var syncFields=['members','courts','sessions','todayParticipants','todayDate',
                   'adminIds','levels','groups','settings','nextId'];
   syncFields.forEach(function(k){ if(d[k]!==undefined) S[k]=d[k]; });
@@ -215,8 +215,13 @@ function fbSubscribe(){
   db.ref('global').on('value',function(snap){ fbApplyGlobal(snap.val()); },
     function(e){ console.warn('FB global listen:',e); fbSetStatus('offline', e && e.code==='permission_denied' ? '権限不足' : '読取エラー'); });
 }
+/* Firebase に書き込んでよい端末：管理者、または指名された抽選担当 */
+function canSyncWrite(){
+  if(isAdmin()) return true;
+  return !!(S.drawOfficerId && isDrawOfficer());
+}
 function fbPush(includeGlobal){
-  if(!isAdmin()) return; // 管理者のみ書き込み
+  if(!canSyncWrite()) return; // 管理者・抽選担当のみ書き込み
   if(!fbConnected||!fbDb) return;
   clearTimeout(fbSyncTimer);
   fbSyncTimer=setTimeout(function(){
@@ -605,7 +610,7 @@ function save(){
       localStorage.setItem(getProjectKey(g.currentId),JSON.stringify(slim));
     }
   }catch(e){ toast('保存エラー: '+e.message); }
-  if(typeof isAdmin==='function'&&isAdmin()) fbPush(false);
+  if(typeof canSyncWrite==='function'&&canSyncWrite()) fbPush(false);
 }
 function load(){
   const raw = localStorage.getItem(STORAGE_KEY);
@@ -3054,10 +3059,17 @@ function fbSendCommand(cmd, data){
   var ts=Date.now(); fbLastPush=ts;
   firebase.database(fbApp).ref('command').set({cmd:cmd, data:data||{}, _ts:ts, by:getLocalMemberId()||'admin'});
 }
+/* 全端末へのコマンド受信。
+   開いた時点で残っている古いコマンドは実行しない（以前は開くたびに古い「本日リセット」が再実行されていた） */
+var _cmdListening=false;
 function fbListenCommands(){
-  if(!fbConnected||!fbDb) return;
+  if(_cmdListening||!fbConnected||!fbDb) return; // 登録は1回だけ
+  _cmdListening=true;
+  var firstSnap=true;
   firebase.database(fbApp).ref('command').on('value',function(snap){
-    var d=snap.val(); if(!d||!d.cmd) return;
+    var d=snap.val();
+    if(firstSnap){ firstSnap=false; return; } // 最初の1回＝過去のコマンドなので無視
+    if(!d||!d.cmd) return;
     if(d._ts===fbLastPush) return; // our own echo
     if(d.cmd==='resetToday'){
       doResetToday();
