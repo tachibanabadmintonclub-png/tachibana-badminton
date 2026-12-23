@@ -8,10 +8,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BadmintonDraw">
 <meta name="theme-color" content="#070c18">
-<title>Tachibana Badminton v0.0.5</title>
+<title>Tachibana Badminton v0.0.6</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="courtview.css">
 
 
 <!-- Firebase SDK -->
@@ -32,7 +33,7 @@
 <div class="header" style="padding:4px 10px;gap:6px">
   <!-- Left: logo + date + FB status inline -->
   <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;overflow:hidden">
-    <div class="hdr-logo" style="font-size:13px;white-space:nowrap">Tachibana <span style="color:var(--text2);font-size:12px">BM</span><span style="color:var(--text3);font-size:9px;margin-left:2px">v0.0.5</span></div>
+    <div class="hdr-logo" style="font-size:13px;white-space:nowrap">Tachibana <span style="color:var(--text2);font-size:12px">BM</span><span style="color:var(--text3);font-size:9px;margin-left:2px">v0.0.6</span></div>
     <div class="hdr-date" id="hdr-date" style="font-size:10px;color:var(--text3);white-space:nowrap"></div>
     <div id="fb-status" title="Firebase接続状態" style="display:flex;align-items:center;gap:3px;flex-shrink:0"><span class="fb-dot offline" id="fb-dot"></span><span id="fb-status-text" style="font-size:9px;color:var(--text3)">-</span></div>
   </div>
@@ -66,6 +67,10 @@
 
 <!-- ========== COURT PANE ========== -->
 <div class="pane active" id="pane-court">
+  <!-- 新しいコート画面（courtview.js が描く） -->
+  <div id="nv-root" style="display:none"></div>
+  <!-- 従来のコート画面（⚙️設定で切り替え） -->
+  <div id="legacy-court">
   <div class="draw-hd">
     <button class="draw-btn" id="draw-all-btn" onclick="drawAll()">👑🏸 抽選する</button>
     <button class="undo-btn" onclick="undoLast()" title="元に戻す">↩</button>
@@ -111,6 +116,7 @@
     <div class="badge" id="match-log-count-badge">0試合</div>
   </div>
   <div id="today-match-log"></div>
+  </div><!-- /legacy-court -->
 </div>
 
 <!-- ========== TODAY PANE ========== -->
@@ -260,6 +266,25 @@
 <div class="modal">
   <div class="modal-handle"></div>
   <div class="modal-title">⚙️ 設定</div>
+
+  <div class="modal-sub-title">コート画面（この端末の設定）</div>
+  <div class="set-row">
+    <div><div class="set-row-lbl">新しいコート画面を使う</div><div class="set-row-sub">オフにすると、従来の抽選画面になります</div></div>
+    <label class="toggle"><input type="checkbox" id="nv-pref-new" onchange="nvSetPref('view',this.checked?'new':'legacy')"><span class="toggle-track"></span></label>
+  </div>
+  <div class="set-row">
+    <div><div class="set-row-lbl">開始したら次の試合を自動で組む</div><div class="set-row-sub">「▶開始」のあと、予定を1つ自動で追加</div></div>
+    <label class="toggle"><input type="checkbox" id="nv-pref-autonext" onchange="nvSetPref('autoNext',this.checked)"><span class="toggle-track"></span></label>
+  </div>
+  <div class="set-row">
+    <div><div class="set-row-lbl">予定を自動で組み直す</div><div class="set-row-sub">開始や参加者の変更のたびに（📌手で置いたカードはそのまま）</div></div>
+    <label class="toggle"><input type="checkbox" id="nv-pref-auto" onchange="nvSetPref('auto',this.checked)"><span class="toggle-track"></span></label>
+  </div>
+  <div class="set-row">
+    <div><div class="set-row-lbl">遅れて来た人・休憩明けの人を優先</div><div class="set-row-sub">試合数を、今いる人の一番少ない人にそろえて数える</div></div>
+    <label class="toggle"><input type="checkbox" id="nv-pref-late" onchange="nvSetPref('latePri',this.checked)"><span class="toggle-track"></span></label>
+  </div>
+  <div class="div"></div>
 
   <div class="modal-sub-title">コート設定</div>
   <div class="set-row">
@@ -550,6 +575,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="courtview.js"></script>
 <script src="app.js"></script>
 </body>
 </html><div class="toast" id="toast"></div>

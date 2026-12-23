@@ -1,0 +1,101 @@
+/* ============================================================
+   新しいコート画面（カード型の試合表） — courtview.js とセット
+   クラス名はすべて nv- で始める（既存の画面と混ざらないように）
+============================================================ */
+:root{
+  --nv-pink:#ff7eb6; --nv-purple:#b18cff; --nv-green:#8be3b0;
+  --nv-accent:#ff8fc8; --nv-accent-a:rgba(255,143,200,.16);
+  --nv-gray:#cdc6dc; --nv-gray-a:rgba(205,198,220,.12);
+  --nv-line:#ffe08a;
+  --nv-bd:rgba(255,255,255,.12);
+}
+#nv-root{margin:0 -10px} /* .main の左右余白を打ち消して横幅を広く使う */
+body.nv-on .main{padding-bottom:130px}
+body.nv-on .toast{bottom:calc(128px + env(safe-area-inset-bottom))}
+
+/* 列見出し（コート名＋レベル） */
+.nv-colhead{position:sticky;top:var(--nv-top,80px);z-index:50;display:grid;grid-template-columns:var(--nv-cols);gap:5px;padding:6px 8px;background:var(--bg);border-bottom:1px solid var(--border)}
+.nv-ch{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700;color:var(--text2);background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:4px 2px;min-width:0;white-space:nowrap}
+.nv-ch.court.editable{cursor:pointer}
+.nv-ch.rest{color:var(--text3)}
+.nv-lv{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 4px;border-radius:9px;font-size:10px;font-weight:800;color:#1b1730}
+.nv-lv.all{background:linear-gradient(90deg,var(--nv-pink),var(--nv-purple),var(--nv-green))}
+
+/* 試合ブロック */
+.nv-board{position:relative;padding:4px 8px 10px}
+.nv-round{margin-top:8px;border:1px solid var(--border);border-radius:14px;background:var(--bg2);padding:6px 5px}
+.nv-round.done{opacity:.5}
+.nv-round.playing{border:2px solid var(--nv-accent);box-shadow:0 0 0 3px var(--nv-accent-a)}
+.nv-round.planned{border-style:dashed;background:transparent}
+.nv-rhd{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);padding:0 4px 5px;flex-wrap:wrap}
+.nv-rhd b{color:var(--text);font-size:13px}
+.nv-tag{font-size:10px;padding:1px 8px;border-radius:100px;border:1px solid var(--border)}
+.nv-round.playing .nv-tag{border-color:var(--nv-accent);color:var(--nv-accent);background:var(--nv-accent-a)}
+.nv-sbtn{font-size:11px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:100px;padding:2px 10px;font-family:inherit;cursor:pointer}
+.nv-sbtn.del{color:#ffb3c7;background:transparent;border-color:rgba(255,143,200,.45)}
+.nv-sbtn.right{margin-left:auto}
+.nv-grid{display:grid;grid-template-columns:var(--nv-cols);gap:5px;align-items:start}
+.nv-col{display:flex;flex-direction:column;gap:4px;min-width:0}
+.nv-col.rest{background:rgba(255,255,255,.03);border-radius:10px;padding:3px;min-height:40px}
+
+/* カード：半透明の背景＋薄い枠線（色は courtview.js がレベルから決める） */
+.nv-card{position:relative;display:flex;align-items:center;gap:3px;border-radius:11px;padding:7px 5px 7px 6px;color:#fff;font-weight:800;
+  border:1px solid var(--nv-c-bd,var(--nv-bd));background:var(--nv-c-bg,rgba(255,255,255,.08));
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:opacity .12s}
+.nv-card .nm{flex:1;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(14px,4.4vw,22px);line-height:1.2;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.nv-card.long .nm{font-size:clamp(12px,3.5vw,19px)}
+.nv-col.rest .nv-card{padding:4px 4px 4px 5px}
+.nv-col.rest .nv-card .nm{font-size:clamp(11px,3.1vw,15px)}
+/* 前の試合に出ていなかった人（休憩・遅れて来た人）：うすい点線 */
+.nv-card.back{border:1.5px dotted rgba(255,255,255,.65)}
+.nv-card.empty{background:transparent;border:2px dashed var(--border);color:var(--text3);font-weight:400;justify-content:center;font-size:12px;min-height:38px}
+/* 休憩中・限界：かわいいグレー */
+.nv-card.resting{--nv-c-bg:var(--nv-gray-a);--nv-c-bd:rgba(205,198,220,.35);color:var(--nv-gray)}
+.nv-card.resting .nm{text-shadow:none}
+.nv-card.resting .nm::before{content:"💤";font-size:.8em;margin-right:2px}
+.nv-card.pin::after{content:"📌";position:absolute;top:-5px;right:-3px;font-size:10px}
+.nv-card.sel{box-shadow:0 0 0 3px #fff,0 0 16px rgba(255,255,255,.55);z-index:2}
+.nv-board.has-sel .nv-card:not(.sel):not(.empty){opacity:.78}
+.nv-card.drop{box-shadow:0 0 0 3px var(--nv-line)}
+.nv-ghost{position:fixed;z-index:600;pointer-events:none;transform:translate(-50%,-50%) scale(1.08);opacity:.95;box-shadow:0 10px 24px rgba(0,0,0,.6)}
+
+/* 試合数ゲージ：縦5マス×2本（10試合分） */
+.nv-gauge{flex:0 0 auto;display:flex;gap:2px;align-items:flex-end}
+.nv-gauge .bar{display:flex;flex-direction:column-reverse;gap:1.5px}
+.nv-gauge i{display:block;width:5px;height:4px;border-radius:1.5px;background:rgba(255,255,255,.16)}
+.nv-gauge i.on{background:var(--nv-c-solid,#fff)}
+.nv-card.resting .nv-gauge i.on{background:var(--nv-gray)}
+.nv-col.rest .nv-gauge i{width:4px;height:3px}
+.nv-gauge .over{font-size:9px;font-weight:700;margin-left:1px;align-self:flex-start}
+
+/* 線（点線） */
+.nv-lines{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:visible}
+
+/* 案内 */
+.nv-empty{text-align:center;color:var(--text3);font-size:13px;padding:36px 16px;line-height:1.9}
+.nv-empty .btn{margin-top:10px}
+
+/* 下部ボタン */
+.nv-bottom{position:fixed;left:0;right:0;bottom:0;z-index:150;background:rgba(7,12,24,.97);border-top:1px solid var(--border);padding:6px 10px calc(8px + env(safe-area-inset-bottom));display:none}
+.nv-bottom.on{display:block}
+.nv-bottom-in{max-width:640px;margin:0 auto}
+.nv-hint{font-size:11px;color:var(--text2);text-align:center;min-height:16px;margin-bottom:6px}
+.nv-hint b{color:var(--nv-line)}
+.nv-btns{display:flex;gap:8px}
+.nv-bbtn{flex:1;padding:13px 6px;border-radius:14px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:15px;font-weight:700;white-space:nowrap;font-family:inherit;cursor:pointer}
+.nv-bbtn.primary{background:var(--nv-accent);border-color:var(--nv-accent);color:#2a0f1e;flex:1.3}
+.nv-bbtn.small{flex:0 0 52px;font-size:18px}
+
+/* 読み上げ表示 */
+.nv-reader{position:fixed;inset:0;z-index:550;background:rgba(10,12,24,.98);display:none;flex-direction:column;padding:18px 16px calc(18px + env(safe-area-inset-bottom));overflow:auto}
+.nv-reader.on{display:flex}
+.nv-reader h3{font-size:20px;color:var(--nv-accent);margin-bottom:12px;text-align:center}
+.nv-rd-court{border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:var(--bg2)}
+.nv-rd-court .ttl{font-size:13px;color:var(--text2);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.nv-rd-names{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:clamp(24px,7.5vw,40px);font-weight:800}
+.nv-rd-names span{white-space:nowrap}
+.nv-reader .close{margin-top:auto;padding:14px;border-radius:14px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:15px;font-weight:700;font-family:inherit}
+/* 設定などの画面（モーダル）や確認ダイアログが開いている間は、下部ボタンを隠す */
+body:has(.modal-bd.open) .nv-bottom,
+body:has(.confirm-overlay.open) .nv-bottom,
+body:has(#code-overlay) .nv-bottom{display:none}
