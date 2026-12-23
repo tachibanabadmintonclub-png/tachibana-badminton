@@ -3,7 +3,7 @@
    STATE SCHEMA
 ============================================================ */
 const CURRENT_YEAR = new Date().getFullYear();
-const APP_VERSION = '0.0.1';
+const APP_VERSION = '0.0.2';
 
 let S = {
   version: APP_VERSION,
@@ -193,7 +193,7 @@ function fbApplyGlobal(d){
   // If club code is set remotely and this client hasn't entered it, force code-entry overlay
   try{
     var remoteCode=getClubCode();
-    if(remoteCode && !hasValidCode()){
+    if(window._initDone && remoteCode && !hasValidCode() && !document.getElementById('code-overlay')){
       setTimeout(function(){ try{ closeAllModals(); showCodeEntry(); }catch(e){} },50);
     }
   }catch(e){}
@@ -203,6 +203,7 @@ function fbApplyGlobal(d){
 function fbSubscribe(){
   if(fbRef){ try{fbRef.off();}catch(e){} }
   fbListenCommands(); // コマンドチャンネルも監視
+  fbSyncClubCode();   // 入室コードの変更も監視（登録は1回だけ）
   var db=firebase.database(fbApp);
   // Listen to current project data
   fbRef=db.ref(fbGetPath());
@@ -273,15 +274,49 @@ function enforceClubCodeGuard(action){
 }
 
 // Quick REST fetch for clubCode (useful in WebView like LINE where Firebase SDK may be slow)
+// 結果は cb({ok:true, code:'...'})（code が '' なら未設定） / cb({ok:false})（通信失敗）
 function quickFetchClubCodeREST(timeoutMs, cb){
+  var fired=false;
+  function done(r){ if(fired) return; fired=true; if(cb) cb(r); }
   try{
     var base = FIREBASE_CONFIG && FIREBASE_CONFIG.databaseURL ? FIREBASE_CONFIG.databaseURL.replace(/\/$/, '') : FB_URL.replace(/\/$/, '');
-    var url = base + '/meta/clubCode.json';
-    var ac = new AbortController();
-    var to = setTimeout(function(){ ac.abort(); if(cb) cb(null); }, timeoutMs||1200);
-    fetch(url, {method:'GET', signal:ac.signal}).then(function(res){ clearTimeout(to); if(!res.ok){ if(cb)cb(null); return; } return res.json(); })
-      .then(function(data){ try{ if(data==null){ if(cb)cb(null); } else { if(cb)cb(String(data)); } }catch(e){ if(cb)cb(null); }}).catch(function(){ clearTimeout(to); if(cb)cb(null); });
-  }catch(e){ if(cb)cb(null); }
+    var url = base + '/meta/clubCode.json?t=' + Date.now(); // キャッシュ回避
+    var ac = (typeof AbortController!=='undefined') ? new AbortController() : null;
+    var to = setTimeout(function(){ try{ if(ac) ac.abort(); }catch(e){} done({ok:false}); }, timeoutMs||5000);
+    fetch(url, ac ? {method:'GET', signal:ac.signal, cache:'no-store'} : {method:'GET', cache:'no-store'})
+      .then(function(res){ if(!res.ok) throw new Error('HTTP '+res.status); return res.json(); })
+      .then(function(data){ clearTimeout(to); done({ok:true, code:(data==null?'':String(data))}); })
+      .catch(function(){ clearTimeout(to); done({ok:false}); });
+  }catch(e){ done({ok:false}); }
+}
+/* サーバーで入室コードを確認する（REST を最大2回試行）。cb(true)=確認できた / cb(false)=通信できず */
+var _codeVerifyCbs=null;
+function verifyClubCode(cb){
+  if(_codeVerifyCbs){ if(cb) _codeVerifyCbs.push(cb); return; } // 確認中なら結果を待つ
+  _codeVerifyCbs = cb ? [cb] : [];
+  var tries=0;
+  function done(ok){
+    var list=_codeVerifyCbs||[]; _codeVerifyCbs=null;
+    list.forEach(function(f){ try{ f(ok); }catch(e){ console.warn('verifyClubCode cb:',e); } });
+  }
+  function attempt(){
+    tries++;
+    quickFetchClubCodeREST(5000, function(r){
+      if(r.ok){ applyClubCode(r.code); done(true); return; }
+      if(tries<2){ setTimeout(attempt,1000); return; }
+      // REST は失敗したが、Firebase 接続側で確認済みならOK
+      done(window._clubCodeStatus==='known');
+    });
+  }
+  attempt();
+}
+/* サーバーから得た入室コードを保存し、「確認済み」にする */
+function applyClubCode(code){
+  code = (code==null) ? '' : String(code);
+  var g=loadGlobal();
+  if(g && (g.clubCode||'')!==code){ g.clubCode=code; saveGlobal(g); }
+  window._clubCodeStatus='known';
+  updateClubCodeDisplay();
 }
 
 function loadGlobal(){
@@ -336,38 +371,18 @@ function initWithFirebaseGlobal(){
     window._firebaseGlobalFetchPending=false;
     window._needsFirebaseGlobalFetch=false;
     if(!fbGlobal || !fbGlobal.projects || fbGlobal.projects.length===0){
-      // Even if no global, try to fetch meta/clubCode so code-protection works
-      try{
-        if(fbConnected&&fbDb){
-          firebase.database(fbApp).ref('meta/clubCode').once('value').then(function(snap){
-            var code = snap.val()||''; var g = loadGlobal()||{projects:[],currentId:null};
-            if(code && g.clubCode!==code){ g.clubCode = code; saveGlobal(g); updateClubCodeDisplay();
-              try{ if(code && !hasValidCode()){ setTimeout(function(){ try{ closeAllModals(); showCodeEntry(); }catch(e){} },50); } }catch(e){}
-            }
-          }).catch(function(){});
-        }
-      }catch(ex){}
+      // 入室コードは fbSyncClubCode（接続時の監視）で取得する
       return; // Firebase にも何もない
     }
     var localG=loadGlobal();
     if(localG && localG.projects[0] && localG.projects[0]._tempNew){
       // ローカルは仮作成、Firebase から新しいデータを取得
       fbGlobal._ts=fbGlobal._ts||Date.now();
+      fbGlobal.clubCode=localG.clubCode||''; // 確認済みの入室コードを消さない
       saveGlobal(fbGlobal);
       if(fbGlobal.currentId) switchProject(fbGlobal.currentId);
       console.log('[Init] Firebase global applied: '+fbGlobal.projects.length+' projects');
     }
-    // Also try to fetch meta/clubCode so we can enforce code entry immediately
-    try{
-      if(fbConnected&&fbDb){
-        firebase.database(fbApp).ref('meta/clubCode').once('value').then(function(snap){
-          var code = snap.val()||''; var g2 = loadGlobal()||{projects:[],currentId:null};
-          if(code && g2.clubCode!==code){ g2.clubCode = code; saveGlobal(g2); updateClubCodeDisplay();
-            try{ if(code && !hasValidCode()){ setTimeout(function(){ try{ closeAllModals(); showCodeEntry(); }catch(e){} },50); } }catch(e){}
-          }
-        }).catch(function(){});
-      }
-    }catch(ex){}
   });
 }
 function switchProjectAndClose(id){ closeModal('modal-project'); switchProject(id); }
@@ -640,6 +655,8 @@ function defaultFaces(){
    INIT
 ============================================================ */
 function doInit(){
+  if(window._initDone) return; // 二重起動防止
+  window._initDone=true;
   hideStartupOverlay();
   load();
   if(!S.levels||!S.levels.length)S.levels=defaultLevels();
@@ -657,7 +674,7 @@ function doInit(){
   });
   renderAll();applyAdminUI();updateHeaderProjectNav();
   if(hasValidCode()){ checkFirstTimeIdentity(); }
-  setTimeout(fbSyncClubCode,3000);
+  // 入室コードの監視は Firebase 接続時に fbSubscribe → fbSyncClubCode で開始する
   // 初回セットアップが必要な場合、管理者設定画面を自動オープン
   if(!S.adminIds||S.adminIds.length===0){
     setTimeout(function(){
@@ -668,88 +685,71 @@ function doInit(){
     },500);
   }
 }
+/* 起動処理（入室コードの確認）
+   - 以前この端末で正しいコードを入力済み → すぐ起動し、裏でサーバーに再確認
+   - それ以外 → サーバーでコードを確認できるまで画面を開かない
+     （確認できない場合は「再試行」画面を表示し、中には入れない） */
 function init(){
   initProjects();
   fbInit();
-  showStartupOverlay('入室コードを確認しています…');
-  // If club code exists locally and not yet provided on this client, block initialization
-  var earlyCode=getClubCode();
-  if(earlyCode && !hasValidCode()){
-    window._pendingInit=true; // prevent other prompts
-    closeAllModals();
-    showCodeEntry(function(ok){ window._pendingInit=false; if(ok) doInit(); });
-    return;
-  }
-
-  if(!earlyCode){
-    window._clubCodeCheckPending=true;
-    var finishInit=function(){
-      window._clubCodeCheckPending=false;
-      var code=getClubCode();
-      if(code && !hasValidCode()){
-        window._pendingInit=true;
-        showCodeEntry(function(ok){ window._pendingInit=false; if(ok) doInit(); });
-      } else {
-        doInit();
-      }
-    };
-
-    quickFetchClubCodeREST(1200, function(code){
-      try{
-        if(code){
-          var g = loadGlobal()||{projects:[],currentId:null};
-          if(g.clubCode!==code){ g.clubCode=code; saveGlobal(g); updateClubCodeDisplay(); }
-          if(!hasValidCode()){
-            window._pendingInit=true;
-            showCodeEntry(function(ok){ window._pendingInit=false; if(ok) doInit(); });
-            return;
-          }
-        }
-      }catch(e){}
-
-      // Trigger Firebase global fetch if needed, but still wait a short time
-      if(window._needsFirebaseGlobalFetch){
-        initWithFirebaseGlobal();
-      }
-      var waited = 0;
-      var waitInterval = setInterval(function(){
-        var code2 = getClubCode();
-        if((code2 && !hasValidCode()) || (!window._needsFirebaseGlobalFetch && !window._firebaseGlobalFetchPending) || waited > 2000){
-          clearInterval(waitInterval);
-          finishInit();
-        }
-        waited += 250;
-      },250);
+  window._clubCodeStatus='checking';
+  if(hasValidCode()){
+    proceedAfterCodeOk();
+    verifyClubCode(function(ok){
+      if(ok && !hasValidCode() && !document.getElementById('code-overlay')) showCodeEntry();
     });
     return;
   }
-
-  if(window._needsFirebaseGlobalFetch){
-    initWithFirebaseGlobal();
-    var waited = 0;
-    var waitInterval = setInterval(function(){
-      var code = getClubCode();
-      if((code && !hasValidCode()) || (!window._needsFirebaseGlobalFetch && !window._firebaseGlobalFetchPending) || waited > 2000){
-        clearInterval(waitInterval);
-        if(code && !hasValidCode()){
-          window._pendingInit=true;
-          showCodeEntry(function(ok){ window._pendingInit=false; if(ok) doInit(); });
-        } else {
-          doInit();
-        }
-      }
-      waited += 250;
-    },250);
-  } else {
-    var code = getClubCode();
-    if(code && !hasValidCode()){
-      window._pendingInit=true;
-      showCodeEntry(function(ok){ window._pendingInit=false; if(ok) doInit(); });
-    } else {
-      doInit();
-    }
+  window._pendingInit=true;
+  window._clubCodeCheckPending=true;
+  showStartupOverlay('入室コードを確認しています…');
+  verifyClubCode(afterFirstCodeCheck);
+}
+/* 初回のコード確認が終わったときの処理 */
+function afterFirstCodeCheck(ok){
+  if(window._initDone) return;
+  if(!ok){ showCodeCheckFailed(); return; }
+  window._codeCheckFailed=false;
+  window._clubCodeCheckPending=false;
+  if(hasValidCode()){
+    window._pendingInit=false;
+    proceedAfterCodeOk();
+  } else if(!document.getElementById('code-overlay')){
+    showCodeEntry(function(passed){ if(passed){ window._pendingInit=false; proceedAfterCodeOk(); } });
   }
 }
+/* サーバーに接続できなかったときの画面 */
+function showCodeCheckFailed(){
+  window._codeCheckFailed=true;
+  showStartupOverlay('');
+  var txt=document.getElementById('startup-overlay-text'); if(!txt) return;
+  txt.innerHTML='サーバーに接続できず、入室コードを確認できませんでした。<br>電波の良い場所で再試行してください。'
+    +'<br><button onclick="retryCodeCheck()" style="margin-top:14px;padding:10px 28px;background:var(--accent);border:none;border-radius:8px;color:#000;font-size:14px;font-weight:700;cursor:pointer">再試行</button>';
+}
+function retryCodeCheck(){
+  showStartupOverlay('入室コードを確認しています…');
+  verifyClubCode(afterFirstCodeCheck);
+}
+/* コード確認後の起動（初めての端末は Firebase からプロジェクト一覧を最大2秒待つ） */
+function proceedAfterCodeOk(){
+  if(window._initDone) return;
+  if(!window._needsFirebaseGlobalFetch){ doInit(); return; }
+  initWithFirebaseGlobal();
+  var waited=0;
+  var t=setInterval(function(){
+    if((!window._needsFirebaseGlobalFetch && !window._firebaseGlobalFetchPending) || waited>2000){
+      clearInterval(t); doInit();
+    }
+    waited+=250;
+  },250);
+}
+/* アプリを裏から表に戻したときにも入室コードを再確認 */
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState!=='visible' || !window._initDone) return;
+  verifyClubCode(function(ok){
+    if(ok && !hasValidCode() && !document.getElementById('code-overlay')) showCodeEntry();
+  });
+});
 function checkDateChange(){
   var today=todayStr();
   if(S.todayDate && S.todayDate !== today){
@@ -2737,7 +2737,15 @@ var CLUB_CODE_LS='bm_club_code';
 function getStoredCode(){try{return localStorage.getItem(CLUB_CODE_LS)||window._storedClubCodeFallback||'';}catch(e){return window._storedClubCodeFallback||'';}}
 function setStoredCode(c){try{localStorage.setItem(CLUB_CODE_LS,c);}catch(e){/* will fall back to in-memory storage */} window._storedClubCodeFallback = c || '';}
 function getClubCode(){var g=loadGlobal();return(g&&g.clubCode)?g.clubCode:'';}
-function hasValidCode(){var code=getClubCode();if(!code)return true;var stored=getStoredCode();return stored===code;}function hasValidCode(){var code=getClubCode();if(!code)return true;return getStoredCode()===code;}
+/* 入室コードを満たしているか
+   - サーバー未確認の間：以前この端末で正しいコードを入力済み（保存コード＝前回確認したコード）の場合のみOK
+   - サーバー確認済み：コード未設定ならOK、設定済みなら保存コードと一致すればOK */
+function hasValidCode(){
+  var code=getClubCode(), stored=getStoredCode();
+  if(window._clubCodeStatus!=='known') return !!(code && stored===code);
+  if(!code) return true;
+  return stored===code;
+}
 function hideStartupOverlay(){
   var ov=document.getElementById('startup-overlay'); if(ov) ov.style.display='none';
 }
@@ -2777,6 +2785,12 @@ function showCodeEntry(cb){
 function tryCode(){
   var inp=document.getElementById('ci');if(!inp)return;
   var val=inp.value.trim();var code=getClubCode();
+  if(window._clubCodeStatus!=='known'){
+    // サーバーで正しいコードを確認できるまでは、何を入力しても通さない
+    var e1=document.getElementById('ce');if(e1)e1.textContent='サーバーに確認中です。少し待ってからもう一度押してください';
+    verifyClubCode();
+    return;
+  }
   if(!code||val===code){
     setStoredCode(val);
     var ov=document.getElementById('code-overlay');if(ov)ov.remove();
@@ -2786,12 +2800,16 @@ function tryCode(){
     inp.value='';inp.focus();
   }
 }
+/* 入室コードの変更を監視（Firebase 接続時に1回だけ登録）。
+   管理者がコードを変えたら、各端末に入力画面を出す */
 function fbSyncClubCode(){
-  if(!fbConnected||!fbDb)return;
+  if(window._clubCodeWatching||!fbApp)return;
+  window._clubCodeWatching=true;
   try{firebase.database(fbApp).ref('meta/clubCode').on('value',function(snap){
-    var code=snap.val()||'';var g=loadGlobal()||{projects:[],currentId:null};
-    if(g.clubCode!==code){g.clubCode=code;saveGlobal(g);}
-  });}catch(ex){}
+    applyClubCode(snap.val());
+    if(window._codeCheckFailed && !window._initDone){ afterFirstCodeCheck(true); return; } // 再試行画面中に接続できた
+    if(window._initDone && !hasValidCode() && !document.getElementById('code-overlay')) showCodeEntry();
+  },function(e){ console.warn('clubCode listen:',e); window._clubCodeWatching=false; });}catch(ex){ window._clubCodeWatching=false; }
 }
 function setClubCode(){
   if(!requireAdmin())return;
