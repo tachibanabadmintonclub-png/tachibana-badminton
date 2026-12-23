@@ -3,7 +3,7 @@
    STATE SCHEMA
 ============================================================ */
 const CURRENT_YEAR = new Date().getFullYear();
-const APP_VERSION = '0.0.2';
+const APP_VERSION = '0.0.3';
 
 let S = {
   version: APP_VERSION,
@@ -14,6 +14,7 @@ let S = {
   // Today
   todayParticipants: [], // member ids participating today
   todayDate: null,
+  todayMatches: [], // 本日の試合履歴 {id,no,court,players:[id×4, 空き枠は0],names:[名前×4],start,end}
   // Courts
   courts: [],       // {id,players:[id,id,id,id]|null,confirmed:false}
   history: [],      // snapshots
@@ -135,7 +136,7 @@ function fbNormalizeData(d){
   if(!d)return d;
   function toArr(v,n){if(!v)return v;if(Array.isArray(v))return v;var a=new Array(n||4).fill(null);Object.keys(v).forEach(function(k){a[parseInt(k)]=v[k];});return a;}
   if(d.courts&&Array.isArray(d.courts))d.courts.forEach(function(c){if(c&&c.players!=null)c.players=toArr(c.players,4);});
-  ['members','sessions','levels','groups','adminIds','todayParticipants'].forEach(function(k){if(d[k]&&!Array.isArray(d[k]))d[k]=Object.values(d[k])||[];});
+  ['members','sessions','levels','groups','adminIds','todayParticipants','todayMatches'].forEach(function(k){if(d[k]&&!Array.isArray(d[k]))d[k]=Object.values(d[k])||[];});
   return d;
 }
 function fbApplyProjectData(d){
@@ -147,6 +148,7 @@ function fbApplyProjectData(d){
   var syncFields=['members','courts','sessions','todayParticipants','todayDate',
                   'adminIds','levels','groups','settings','nextId'];
   syncFields.forEach(function(k){ if(d[k]!==undefined) S[k]=d[k]; });
+  S.todayMatches = Array.isArray(d.todayMatches) ? d.todayMatches : [];
   S._ts=inTs||Date.now();
   try{
     var slim=JSON.stringify(S);
@@ -227,6 +229,7 @@ function fbPush(includeGlobal){
       updates[path]={
         members:S.members, courts:S.courts, sessions:S.sessions,
         todayParticipants:S.todayParticipants, todayDate:S.todayDate,
+        todayMatches:S.todayMatches||[],
         adminIds:S.adminIds, levels:S.levels, groups:S.groups,
         settings:S.settings, nextId:S.nextId, _ts:ts
       };
@@ -618,6 +621,7 @@ function load(){
     if(!S.groups||!S.groups.length) S.groups = defaultGroups();
     if(!S.sessions) S.sessions = [];
     if(!S.todayParticipants) S.todayParticipants = [];
+    if(!Array.isArray(S.todayMatches)) S.todayMatches = [];
     if(!S.courts) S.courts = [];
     if(!S.history) S.history = [];
     if(!S.settings.faceThresholds||!S.settings.faceThresholds.length) S.settings.faceThresholds = defaultFaces();
@@ -774,7 +778,7 @@ function autoEndSession(){
     });
     // 重複保存防止: 同日データがなければ追加
     if(!S.sessions.find(function(s){return s.date===dateStr;})){
-      S.sessions.push({id:S.nextId++, date:dateStr, participants:[...S.todayParticipants], results:results, totalGames:S.courts.filter(function(c){return c.confirmed;}).length});
+      S.sessions.push({id:S.nextId++, date:dateStr, participants:[...S.todayParticipants], results:results, totalGames:S.courts.filter(function(c){return c.confirmed;}).length, matches:(S.todayMatches||[]).slice()});
     }
   }
   autoResetDay();
@@ -796,7 +800,7 @@ function autoResetDay(){
     }
   });
   S.courts.forEach(function(c){ c.players=null; c.confirmed=false; });
-  S.todayParticipants=[]; S.todayDate=null;
+  S.todayParticipants=[]; S.todayDate=null; S.todayMatches=[];
   save();
 }
 function updateHeaderDate(){
@@ -1554,6 +1558,7 @@ function revertCourtConfirm(c){
     m.lastWaitStart=Date.now();
     m.lastGameEndTime=Date.now();
   });
+  logMatchRemove(c);
   c.confirmed=false;
 }
 function confirmCourt(courtId){
@@ -1571,6 +1576,7 @@ function confirmCourt(courtId){
     m.lastDate=todayStr();
     m.lastGameStartTime=now;
   });
+  logMatchStart(c,now);
   var activePids=c.players.filter(function(pid){return pid!==null;});
   S.members.forEach(function(m){
     if(!activePids.includes(m.id)&&m.lastWaitStart===null) m.lastWaitStart=now;
@@ -1587,6 +1593,7 @@ function finishCourt(courtId){
       m.lastGameEndTime=now;
       m.lastWaitStart=now;
     });
+    logMatchEnd(c,now);
   } else if(c.players&&!c.confirmed){
     // 試合開始していない → キャンセル扱い（試合数は増やさない）
     c.players.forEach(function(pid){
@@ -1606,11 +1613,11 @@ function endSession(){
     const m=S.members.find(x=>x.id===id);
     return {memberId:id, games:m?m.consecutiveGames:0};
   });
-  S.sessions.push({id:S.nextId++, date:dateStr, participants:[...S.todayParticipants], results, totalGames: S.courts.filter(c=>c.confirmed).length});
+  S.sessions.push({id:S.nextId++, date:dateStr, participants:[...S.todayParticipants], results, totalGames: S.courts.filter(c=>c.confirmed).length, matches:(S.todayMatches||[]).slice()});
   // Reset consecutive
   S.members.forEach(m=>{ m.consecutiveGames=0; m.lastWaitStart=Date.now(); m.status='active'; });
   S.courts.forEach(c=>{ c.players=null; c.confirmed=false; });
-  S.todayParticipants=[]; S.todayDate=null;
+  S.todayParticipants=[]; S.todayDate=null; S.todayMatches=[];
   save(); renderAll(); toast('セッション終了・成績を保存しました 📊');
 }
 
@@ -1675,6 +1682,7 @@ function performSwap(a,b){
    RENDER COURTS
 ============================================================ */
 function renderCourts(){
+  try{ renderMatchLog(); }catch(e){ console.warn('renderMatchLog:',e); }
   const sw=S.swapMode;
   let out='';
   S.courts.forEach(function(c){
@@ -2333,13 +2341,14 @@ function saveFaceEmoji(i,v){
    HISTORY (undo)
 ============================================================ */
 function pushHistory(){
-  S.history.push(JSON.parse(JSON.stringify({courts:S.courts,members:S.members.map(m=>({...m}))})));
+  S.history.push(JSON.parse(JSON.stringify({courts:S.courts,members:S.members.map(m=>({...m})),todayMatches:S.todayMatches||[]})));
   if(S.history.length>20) S.history.shift();
 }
 function undoLast(){
   if(!S.history.length){ toast('これ以上戻れません'); return; }
   const prev=S.history.pop();
   S.courts=prev.courts; S.members=prev.members;
+  if(prev.todayMatches) S.todayMatches=prev.todayMatches;
   save(); renderCourts(); renderWaiting(); renderMembers(); toast('元に戻しました');
 }
 
@@ -2851,6 +2860,7 @@ function confirmAllCourts(){
         m.lastWaitStart=null; m.lastDate=todayStr(); m.lastGameStartTime=now;
       });
       c.confirmed=true; n++;
+      logMatchStart(c,now);
     }
   });
   if(n>0){ save(); renderCourts(); renderWaiting(); renderTodayRanking(); toast(n+'コート 試合開始！ 🏸'); }
@@ -2868,6 +2878,7 @@ function finishAllCourts(){
           var m=S.members.find(function(x){return x.id===pid;}); if(!m) return;
           m.lastGameEndTime=now; m.lastWaitStart=now;
         });
+        logMatchEnd(c,now);
       }
       c.players=null; c.confirmed=false; n++;
     }
@@ -3009,7 +3020,7 @@ function fbListenCommands(){
   });
 }
 function doResetToday(){
-  todayPairHistory=[]; // ペア履歴リセット
+  S.todayMatches=[]; // 本日の試合履歴（ペア履歴）リセット
   var today=todayStr();
   S.members.forEach(function(m){
     var todayCount=m.todayGames||0;
@@ -3030,7 +3041,7 @@ function doResetToday(){
 }
 
 /* ═══ ペア自動組み替え ═══ */
-var todayPairHistory=[]; // その日のペア履歴 [{a:id,b:id}]
+// ペア履歴は S.todayMatches（保存・全端末共有）から数える
 
 function getLevelOrder(memberId){
   var m=S.members.find(function(x){return x.id===memberId;}); if(!m) return 0;
@@ -3038,7 +3049,15 @@ function getLevelOrder(memberId){
   return lvl?lvl.order:0;
 }
 function pairKey(a,b){ return Math.min(a,b)+'-'+Math.max(a,b); }
-function countPairs(a,b){ return todayPairHistory.filter(function(p){return pairKey(p.a,p.b)===pairKey(a,b);}).length; }
+function countPairs(a,b){
+  var k=pairKey(a,b), n=0;
+  (S.todayMatches||[]).forEach(function(mt){
+    var p=mt.players||[];
+    if(p[0]&&p[1]&&pairKey(p[0],p[1])===k) n++;
+    if(p[2]&&p[3]&&pairKey(p[2],p[3])===k) n++;
+  });
+  return n;
+}
 
 function autoSwapPairs(courtId){
   var c=S.courts.find(function(x){return x.id===courtId;});
@@ -3067,12 +3086,54 @@ function autoSwapPairs(courtId){
     c.players=[ids[t1[0]],ids[t1[1]],ids[t2[0]],ids[t2[1]]];
   }
 }
-function recordPairs(courtId){
-  var c=S.courts.find(function(x){return x.id===courtId;});
+/* ═══ 本日の試合履歴 ═══ */
+function logMatchStart(c,now){
   if(!c||!c.players) return;
-  var ids=c.players.filter(function(p){return p!=null;});
-  if(ids.length>=2) todayPairHistory.push({a:ids[0],b:ids[1]});
-  if(ids.length>=4) todayPairHistory.push({a:ids[2],b:ids[3]});
+  if(!Array.isArray(S.todayMatches)) S.todayMatches=[];
+  var players=[0,1,2,3].map(function(i){ var p=c.players[i]; return (p==null)?0:p; });
+  var names=players.map(function(pid){
+    if(!pid) return '';
+    var m=S.members.find(function(x){return x.id===pid;}); return m?m.name:'?';
+  });
+  var mid=now+'_'+c.id;
+  S.todayMatches.push({id:mid, no:S.todayMatches.length+1, court:c.id, players:players, names:names, start:now, end:0});
+  c.matchId=mid;
+}
+function logMatchEnd(c,now){
+  if(!c||!c.matchId) return;
+  var mt=(S.todayMatches||[]).find(function(x){return x.id===c.matchId;});
+  if(mt) mt.end=now;
+  c.matchId=null;
+}
+function logMatchRemove(c){
+  if(!c||!c.matchId) return;
+  S.todayMatches=(S.todayMatches||[]).filter(function(x){return x.id!==c.matchId;});
+  S.todayMatches.forEach(function(x,i){ x.no=i+1; });
+  c.matchId=null;
+}
+function fmtHM(ts){ if(!ts) return ''; var d=new Date(ts); return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'); }
+var _matchLogShowAll=false;
+function toggleMatchLogAll(){ _matchLogShowAll=!_matchLogShowAll; renderMatchLog(); }
+function renderMatchLog(){
+  var el=document.getElementById('today-match-log'); if(!el) return;
+  var badge=document.getElementById('match-log-count-badge');
+  var list=(S.todayMatches||[]).slice().reverse(); // 新しい順
+  if(badge) badge.textContent=list.length+'試合';
+  if(!list.length){ el.innerHTML='<div class="match-log-empty">まだ試合はありません。「試合開始」を押すとここに記録されます。</div>'; return; }
+  var LIMIT=10, shown=_matchLogShowAll?list:list.slice(0,LIMIT);
+  function nm(mt,i){ return mt.names&&mt.names[i]?escH(mt.names[i]):'<span class="match-log-blank">（空き）</span>'; }
+  var html=shown.map(function(mt){
+    var playing=!mt.end;
+    return '<div class="match-log-row'+(playing?' playing':'')+'">'
+      +'<div class="match-log-meta"><span class="match-log-no">第'+mt.no+'試合</span><span class="match-log-court">C'+mt.court+'</span>'
+      +'<span class="match-log-time">'+fmtHM(mt.start)+(playing?' <b>試合中</b>':'〜'+fmtHM(mt.end))+'</span></div>'
+      +'<div class="match-log-teams">'+nm(mt,0)+'・'+nm(mt,1)+'<span class="match-log-vs">vs</span>'+nm(mt,2)+'・'+nm(mt,3)+'</div>'
+      +'</div>';
+  }).join('');
+  if(list.length>LIMIT){
+    html+='<button class="btn ghost sm full" style="margin-top:6px" onclick="toggleMatchLogAll()">'+(_matchLogShowAll?'新しい'+LIMIT+'件だけ表示':'すべて表示（'+list.length+'試合）')+'</button>';
+  }
+  el.innerHTML=html;
 }
 
 /* ============================================================
