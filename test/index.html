@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070c18">
+<title>試作：新しいコート画面</title>
+<style>
+:root{
+  --bg:#070c18; --bg2:#0e1626; --bg3:#16213a; --border:#263858;
+  --text:#e9f1ff; --text2:#8ea6c8; --text3:#56708f;
+  --accent:#00d4ff; --accent-a:rgba(0,212,255,.14);
+  --lv2:#e0405a; --lv1:#2b8fd6; --lv0:#2aa56a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+button{font-family:inherit;cursor:pointer}
+
+/* 試作バナー */
+.proto-banner{background:#3a2a00;color:#ffd666;font-size:11px;text-align:center;padding:4px 8px}
+
+/* ヘッダー */
+.hdr{position:sticky;top:0;z-index:30;background:rgba(7,12,24,.96);border-bottom:1px solid var(--border);backdrop-filter:blur(6px)}
+.hdr-row{display:flex;align-items:center;gap:8px;padding:6px 10px}
+.icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:18px;display:flex;align-items:center;justify-content:center}
+.hdr-title{flex:1;text-align:center;font-size:13px;color:var(--text2)}
+.hdr-title b{color:var(--accent);font-size:14px;margin-right:6px}
+.tabs{display:flex;gap:6px;padding:0 10px 6px}
+.tab{flex:1;padding:9px 0;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--text2);font-size:14px;font-weight:700}
+.tab.on{background:var(--accent-a);border-color:var(--accent);color:var(--accent)}
+
+/* 横向き推奨 */
+.rotate-tip{display:none;margin:8px 10px 0;padding:7px 10px;border-radius:10px;background:var(--bg3);color:var(--text2);font-size:11px;align-items:center;gap:8px}
+.rotate-tip button{margin-left:auto;background:none;border:none;color:var(--text3);font-size:16px}
+@media (orientation:portrait) and (max-width:600px){ .rotate-tip.show{display:flex} }
+
+/* グリッド */
+.pane{display:none}
+.pane.on{display:block}
+.board{position:relative;padding:6px 8px 10px}
+.colhead{position:sticky;top:var(--hdr-h,92px);z-index:20;display:grid;grid-template-columns:var(--cols);gap:5px;padding:6px 8px;background:var(--bg);border-bottom:1px solid var(--border)}
+.colhead div{text-align:center;font-size:12px;font-weight:700;color:var(--text2);background:var(--bg2);border-radius:8px;padding:4px 0}
+.colhead div.rest{color:var(--text3)}
+.round{margin-top:8px;border:1px solid var(--border);border-radius:12px;background:var(--bg2);padding:6px 5px 6px}
+.round.done{opacity:.5}
+.round.playing{border:2px solid var(--accent);box-shadow:0 0 0 3px var(--accent-a)}
+.round.planned{border-style:dashed;background:transparent}
+.round-hd{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);padding:0 4px 5px}
+.round-hd b{color:var(--text);font-size:13px}
+.round-tag{font-size:10px;padding:1px 8px;border-radius:100px;border:1px solid var(--border)}
+.round.playing .round-tag{border-color:var(--accent);color:var(--accent);background:var(--accent-a)}
+.round-grid{display:grid;grid-template-columns:var(--cols);gap:5px;align-items:start}
+.col{display:flex;flex-direction:column;gap:4px;min-width:0}
+.col.rest{background:rgba(255,255,255,.03);border-radius:8px;padding:3px;min-height:40px}
+
+/* カード */
+.card{position:relative;border-radius:9px;padding:9px 4px;text-align:center;color:#fff;font-weight:800;
+  font-size:clamp(14px,4.4vw,24px);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;
+  box-shadow:0 2px 0 rgba(0,0,0,.35);transition:transform .08s, box-shadow .12s, opacity .12s}
+.card .gm{font-size:.62em;font-weight:600;opacity:.9;margin-left:2px}
+.card.long{font-size:clamp(12px,3.6vw,20px)}
+.card.lv2{background:var(--lv2)} .card.lv1{background:var(--lv1)} .card.lv0{background:var(--lv0)}
+.col.rest .card{font-size:clamp(11px,3.2vw,16px);padding:6px 3px;box-shadow:none}
+.card.empty{background:transparent;border:2px dashed var(--border);color:var(--text3);font-weight:400;font-size:12px;box-shadow:none}
+.card.resting{opacity:.45}
+.card.pin::after{content:"📌";position:absolute;top:1px;right:2px;font-size:9px}
+.card.sel{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 14px rgba(255,255,255,.7);z-index:2}
+.board.has-sel .card:not(.sel):not(.empty){opacity:.55}
+.board.has-sel .round.done .card:not(.sel){opacity:.4}
+.card.drop{outline:3px dashed #ffd666;outline-offset:1px}
+.drag-ghost{position:fixed;z-index:100;pointer-events:none;transform:translate(-50%,-50%) scale(1.08);opacity:.92;box-shadow:0 10px 24px rgba(0,0,0,.6)}
+
+/* 線 */
+.lines{position:absolute;left:0;top:0;pointer-events:none;z-index:3;overflow:visible}
+
+/* 下部ボタン */
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(7,12,24,.97);border-top:1px solid var(--border);padding:6px 10px calc(8px + env(safe-area-inset-bottom))}
+.hint{font-size:11px;color:var(--text2);text-align:center;min-height:16px;margin-bottom:6px}
+.hint b{color:#ffd666}
+.btn-row{display:flex;gap:8px}
+.bbtn{flex:1;padding:13px 6px;border-radius:12px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:15px;font-weight:700}
+.bbtn.primary{background:var(--accent);border-color:var(--accent);color:#00131a;flex:1.5}
+.bbtn.small{flex:0 0 52px;font-size:18px}
+
+/* 本日タブ */
+.today{padding:10px}
+.today-sum{font-size:13px;color:var(--text2);margin-bottom:8px}
+.today-sum b{color:var(--accent);font-size:16px}
+.mrow{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);margin-bottom:5px}
+.mrow .dot{width:12px;height:12px;border-radius:50%}
+.mrow .nm{flex:1;font-size:15px;font-weight:700}
+.mrow .cnt{font-size:11px;color:var(--text3);margin-right:4px}
+.seg{display:flex;border:1px solid var(--border);border-radius:9px;overflow:hidden}
+.seg button{border:none;background:transparent;color:var(--text3);font-size:12px;padding:6px 9px}
+.seg button.on.in{background:var(--accent);color:#00131a;font-weight:700}
+.seg button.on.rest{background:#a07a00;color:#fff;font-weight:700}
+.seg button.on.out{background:#3a4860;color:#fff;font-weight:700}
+
+/* メニュー・設定 */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:none}
+.overlay.on{display:block}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,84vw);background:var(--bg2);border-right:1px solid var(--border);z-index:61;transform:translateX(-102%);transition:transform .2s;padding:14px 12px;overflow:auto}
+.drawer.on{transform:none}
+.drawer.right{left:auto;right:0;border-right:none;border-left:1px solid var(--border);transform:translateX(102%)}
+.drawer.right.on{transform:none}
+.drawer h2{font-size:15px;margin-bottom:10px;color:var(--accent)}
+.mi{display:flex;align-items:center;gap:10px;width:100%;padding:12px 10px;border:1px solid var(--border);border-radius:10px;background:var(--bg3);color:var(--text);font-size:14px;margin-bottom:6px;text-align:left}
+.mi small{display:block;color:var(--text3);font-size:10px}
+.set-row{padding:10px 4px;border-bottom:1px solid var(--border);font-size:13px}
+.set-row .lbl{color:var(--text2);margin-bottom:6px}
+.legend{font-size:11px;color:var(--text2);line-height:1.8;padding:8px 4px}
+.legend span.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+
+.toast{position:fixed;left:50%;bottom:calc(130px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2b47;border:1px solid var(--accent);color:var(--text);padding:9px 16px;border-radius:100px;font-size:13px;z-index:90;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+.empty-board{text-align:center;color:var(--text3);font-size:13px;padding:40px 16px;line-height:1.9}
+</style>
+</head>
+<body>
+
+<div class="proto-banner">🧪 試作版です。本番のデータとは無関係で、データはこのスマホ内だけに保存されます（名前は架空）。</div>
+
+<div class="hdr" id="hdr">
+  <div class="hdr-row">
+    <button class="icon-btn" onclick="openDrawer('menu')" aria-label="メニュー">☰</button>
+    <div class="hdr-title"><b>2026年度</b><span id="hdr-date"></span></div>
+    <button class="icon-btn" onclick="openDrawer('settings')" aria-label="設定">⚙️</button>
+  </div>
+  <div class="tabs">
+    <button class="tab on" id="tab-court" onclick="showTab('court')">🏸 コート</button>
+    <button class="tab" id="tab-today" onclick="showTab('today')">📋 本日</button>
+  </div>
+</div>
+
+<!-- ===== コート ===== -->
+<div class="pane on" id="pane-court">
+  <div class="rotate-tip" id="rotate-tip">📱 スマホを横向きにすると、名前が大きく見やすくなります <button onclick="hideRotateTip()">✕</button></div>
+  <div class="colhead" id="colhead"></div>
+  <div class="board" id="board">
+    <svg class="lines" id="lines"></svg>
+    <div id="rounds"></div>
+  </div>
+</div>
+
+<!-- ===== 本日 ===== -->
+<div class="pane" id="pane-today">
+  <div class="today">
+    <div class="today-sum" id="today-sum"></div>
+    <div id="today-list"></div>
+  </div>
+</div>
+
+<!-- ===== 下部ボタン ===== -->
+<div class="bottom" id="bottom">
+  <div class="hint" id="hint"></div>
+  <div class="btn-row">
+    <button class="bbtn small" onclick="undo()" aria-label="元に戻す">↩</button>
+    <button class="bbtn" onclick="planButton()">🎲 <span id="plan-label">3試合組む</span></button>
+    <button class="bbtn primary" id="start-btn" onclick="startNext()">▶ 開始</button>
+  </div>
+</div>
+
+<!-- ===== メニュー（☰） ===== -->
+<div class="overlay" id="overlay" onclick="closeDrawers()"></div>
+<div class="drawer" id="drawer-menu">
+  <h2>メニュー</h2>
+  <button class="mi" onclick="soon('抽選担当')">🎯 抽選担当<small>今日、組み合わせを決める人</small></button>
+  <button class="mi" onclick="soon('自分の設定')">👤 自分の設定<small>この端末の持ち主</small></button>
+  <button class="mi" onclick="soon('メンバー')">👥 メンバー<small>登録・レベル・グループ</small></button>
+  <button class="mi" onclick="soon('成績')">📊 成績<small>過去の参加・試合履歴</small></button>
+  <button class="mi" onclick="soon('データ')">💾 データ<small>Excel 用の書き出し・バックアップ</small></button>
+  <button class="mi" onclick="soon('使い方ガイド')">❓ 使い方ガイド</button>
+  <div class="legend" style="margin-top:10px">試作では、メニューの中身は未実装です。<br>本番では今ある画面がここから開きます。</div>
+</div>
+
+<!-- ===== 設定（⚙️） ===== -->
+<div class="drawer right" id="drawer-settings">
+  <h2>設定</h2>
+  <div class="set-row"><div class="lbl">コート数</div><div class="seg" id="seg-courts"></div></div>
+  <div class="set-row"><div class="lbl">先に組んでおく試合数</div><div class="seg" id="seg-ahead"></div></div>
+  <div class="set-row"><label><input type="checkbox" id="chk-auto" onchange="setAuto(this.checked)"> 開始のたびに、予定の試合を自動で組み直す（📌 手で置いたカードはそのまま）</label></div>
+  <div class="set-row"><label><input type="checkbox" id="chk-hidedone" onchange="setHideDone(this.checked)"> 終わった試合は直近2つだけ表示</label></div>
+  <div class="set-row"><button class="mi" onclick="soon('従来の画面への切り替え')">🔁 従来の画面に切り替える<small>本番では、今までの抽選画面に戻せます</small></button></div>
+  <div class="legend">
+    <b>見かた</b><br>
+    <span class="sw" style="background:var(--lv2)"></span>強　<span class="sw" style="background:var(--lv1)"></span>普　<span class="sw" style="background:var(--lv0)"></span>緩（カードの色＝レベル）<br>
+    名前の横の (数字) ＝ その試合を含めた今日の試合数<br>
+    📌 ＝ 手で置いたカード（自動で組み直しても動かない）<br>
+    カードをタップ ＝ その人の動きを線で表示<br>
+    予定の試合で、選んだ後に同じ試合の別カードをタップ ＝ 入れ替え<br>
+    長押ししてドラッグ ＝ 入れ替え
+  </div>
+  <div class="set-row"><button class="mi" onclick="resetProto()">🧹 試作データを最初に戻す</button></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   試作：新しいコート画面（Firebase なし・この端末の localStorage のみ）
+============================================================ */
+var KEY='bm_proto_v1';
+var LV_NAME=['緩','普','強'];
+var DEMO=[['田中',2],['佐藤',2],['鈴木',1],['高橋',2],['伊藤',1],['渡辺',0],['山本',1],['中村',2],['小林',0],
+          ['加藤',1],['吉田',1],['山田',0],['佐々木',2],['山口',1],['松本',0],['井上',1],['木村',2],['林',0]];
+
+var st=null, hist=[], sel=null; // sel={id, r}
+
+function defaultState(){
+  var members=DEMO.map(function(d,i){return {id:i+1,name:d[0],level:d[1]};});
+  var status={}; members.forEach(function(m){status[m.id]='in';});
+  return {members:members,status:status,courts:3,ahead:3,auto:true,hideDone:false,rounds:[]};
+}
+function load(){ try{ st=JSON.parse(localStorage.getItem(KEY)); }catch(e){ st=null; } if(!st||!st.members) st=defaultState(); }
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){} }
+function snap(){ hist.push(JSON.stringify(st)); if(hist.length>30) hist.shift(); }
+function undo(){ if(!hist.length){ toast('これ以上戻れません'); return; } st=JSON.parse(hist.pop()); sel=null; save(); render(); toast('元に戻しました'); }
+
+function mem(id){ return st.members.find(function(m){return m.id===id;}); }
+function activeIds(){ return st.members.filter(function(m){return st.status[m.id]==='in';}).map(function(m){return m.id;}); }
+
+/* ---------- 試合数・ペア履歴（指定ラウンドより前） ---------- */
+function countsBefore(i){
+  var c={}; st.members.forEach(function(m){c[m.id]=0;});
+  for(var k=0;k<i;k++) st.rounds[k].courts.forEach(function(ct){ ct.forEach(function(id){ if(id) c[id]++; }); });
+  return c;
+}
+function pairKey(a,b){ return Math.min(a,b)+'-'+Math.max(a,b); }
+function pairsBefore(i){
+  var p={};
+  for(var k=0;k<i;k++) st.rounds[k].courts.forEach(function(ct){
+    [[0,1],[2,3]].forEach(function(q){ var a=ct[q[0]],b=ct[q[1]]; if(a&&b){ var key=pairKey(a,b); p[key]=(p[key]||0)+1; } });
+  });
+  return p;
+}
+function playedIn(i,id){ if(i<0||!st.rounds[i]) return false; return st.rounds[i].courts.some(function(ct){return ct.indexOf(id)>=0;}); }
+
+/* ---------- 1試合分を組む（📌 は固定） ---------- */
+function planRound(i){
+  var r=st.rounds[i]; var N=st.courts;
+  var act=activeIds(); var actSet={}; act.forEach(function(id){actSet[id]=1;});
+  // 固定（📌）の整理：参加していない人の固定は外す
+  var locks={}; Object.keys(r.locks||{}).forEach(function(k){ var id=r.locks[k]; var c=+k.split('-')[0]; if(actSet[id] && c<N) locks[k]=id; });
+  var forced=(r.forcedRest||[]).filter(function(id){return actSet[id];});
+  r.locks=locks; r.forcedRest=forced;
+  var lockedIds={}; Object.keys(locks).forEach(function(k){ lockedIds[locks[k]]=1; });
+  var counts=countsBefore(i);
+  var pool=act.filter(function(id){ return !lockedIds[id] && forced.indexOf(id)<0; });
+  // 試合数が少ない人 → 直前に出ていない人 → 偏りが出ないよう番号で入れ替え
+  pool.sort(function(a,b){
+    function sc(id){ return counts[id]*100 + (playedIn(i-1,id)?50:0) + ((id*7+r.no*13)%17)/17; }
+    return sc(a)-sc(b);
+  });
+  var free=N*4-Object.keys(locks).length;
+  var chosen=pool.slice(0,Math.max(0,free));
+  // 強い人から順にコート1へ（同じくらいのレベルが同じコートに集まる）
+  chosen.sort(function(a,b){ return mem(b).level-mem(a).level || a-b; });
+  var courts=[]; for(var c=0;c<N;c++) courts.push([null,null,null,null]);
+  Object.keys(locks).forEach(function(k){ var p=k.split('-'); courts[+p[0]][+p[1]]=locks[k]; });
+  var q=chosen.slice();
+  for(c=0;c<N;c++) for(var s=0;s<4;s++) if(courts[c][s]===null && q.length) courts[c][s]=q.shift();
+  // ペアの組み方（表示はしない）：同じペアの重複を避け、チームの強さをそろえる
+  var pairs=pairsBefore(i);
+  for(c=0;c<N;c++){
+    var ct=courts[c];
+    if(ct.some(function(x){return x===null;})) continue;
+    if([0,1,2,3].some(function(s){return locks[c+'-'+s];})) continue; // 手で置いたコートは触らない
+    var opts=[[0,1,2,3],[0,2,1,3],[0,3,1,2]], best=null, bs=1e9;
+    opts.forEach(function(o){
+      var A=[ct[o[0]],ct[o[1]]], B=[ct[o[2]],ct[o[3]]];
+      var rep=(pairs[pairKey(A[0],A[1])]||0)+(pairs[pairKey(B[0],B[1])]||0);
+      var bal=Math.abs((mem(A[0]).level+mem(A[1]).level)-(mem(B[0]).level+mem(B[1]).level));
+      var score=rep*10+bal;
+      if(score<bs){ bs=score; best=o; }
+    });
+    courts[c]=best.map(function(k){return ct[k];});
+  }
+  r.courts=courts;
+  recomputeRest(i);
+}
+function recomputeRest(i){
+  var r=st.rounds[i]; var on={};
+  r.courts.forEach(function(ct){ ct.forEach(function(id){ if(id) on[id]=1; }); });
+  r.rest=activeIds().filter(function(id){return !on[id];});
+}
+function planFrom(i){ for(var k=Math.max(0,i);k<st.rounds.length;k++) if(st.rounds[k].state==='planned') planRound(k); }
+function firstPlanned(){ for(var k=0;k<st.rounds.length;k++) if(st.rounds[k].state==='planned') return k; return -1; }
+function topUp(){
+  var planned=st.rounds.filter(function(r){return r.state==='planned';}).length;
+  while(planned<st.ahead){
+    st.rounds.push({no:st.rounds.length+1,state:'planned',courts:[],rest:[],locks:{},forcedRest:[]});
+    planRound(st.rounds.length-1); planned++;
+  }
+}
+
+/* ---------- ボタン ---------- */
+function planButton(){
+  if(activeIds().length<4){ toast('参加者が4人以上必要です（📋本日タブ）'); return; }
+  var fp=firstPlanned();
+  var hasPin=st.rounds.some(function(r){ return r.state==='planned' && (Object.keys(r.locks||{}).length || (r.forcedRest||[]).length); });
+  if(hasPin && !confirm('手で置いたカード（📌）も含めて、予定の試合をすべて組み直しますか？')) return;
+  snap();
+  st.rounds.forEach(function(r){ if(r.state==='planned'){ r.locks={}; r.forcedRest=[]; } });
+  if(fp>=0) planFrom(fp);
+  topUp();
+  sel=null; save(); render(); toast('予定の試合を組みました');
+}
+function startNext(){
+  var fp=firstPlanned();
+  if(fp<0){ planButton(); return; }
+  snap();
+  st.rounds.forEach(function(r){ if(r.state==='playing') r.state='done'; });
+  st.rounds[fp].state='playing';
+  recomputeRest(fp);
+  topUp();
+  if(st.auto) planFrom(fp+1);
+  sel=null; save(); render();
+  toast('第'+st.rounds[fp].no+'試合を開始しました');
+  setTimeout(function(){ scrollToRound(fp); },60);
+}
+
+/* ---------- 入れ替え ---------- */
+// pos = {r, kind:'c'|'r', c, s, id}
+function editable(r){ return st.rounds[r] && st.rounds[r].state==='planned'; }
+function swap(a,b){
+  if(a.r!==b.r || !editable(a.r)) return false;
+  if(a.kind==='r' && b.kind==='r') return false;
+  if(a.kind==='c' && b.kind==='c' && a.c===b.c && a.s===b.s) return false;
+  snap();
+  var R=st.rounds[a.r]; R.locks=R.locks||{}; R.forcedRest=R.forcedRest||[];
+  function setSlot(p,id){ R.courts[p.c][p.s]=id; if(id) R.locks[p.c+'-'+p.s]=id; else delete R.locks[p.c+'-'+p.s]; }
+  if(a.kind==='c' && b.kind==='c'){
+    var ia=R.courts[a.c][a.s], ib=R.courts[b.c][b.s];
+    setSlot(a,ib); setSlot(b,ia);
+  } else {
+    var cp=a.kind==='c'?a:b, rp=a.kind==='c'?b:a;
+    var out=R.courts[cp.c][cp.s];
+    setSlot(cp,rp.id);
+    R.forcedRest=R.forcedRest.filter(function(x){return x!==rp.id;});
+    if(out) R.forcedRest.push(out);
+  }
+  recomputeRest(a.r);
+  planFrom(a.r+1); // 以降の予定は試合数に合わせて組み直す
+  save(); return true;
+}
+
+/* ---------- 描画 ---------- */
+function cols(){ return 'repeat('+st.courts+',minmax(0,1fr)) minmax(0,.95fr)'; }
+function render(){
+  document.documentElement.style.setProperty('--cols',cols());
+  var h=''; for(var c=0;c<st.courts;c++) h+='<div>コート'+(c+1)+'</div>'; h+='<div class="rest">休憩</div>';
+  document.getElementById('colhead').innerHTML=h;
+  var wrap=document.getElementById('rounds');
+  if(!st.rounds.length){
+    wrap.innerHTML='<div class="empty-board">まだ試合がありません。<br>下の「🎲 3試合組む」を押すと、<br>予定の試合が並びます。</div>';
+  } else {
+    var lastDone=-1; st.rounds.forEach(function(r,i){ if(r.state==='done') lastDone=i; });
+    wrap.innerHTML=st.rounds.map(function(r,i){
+      if(st.hideDone && r.state==='done' && i<lastDone-1) return '';
+      return roundHtml(r,i);
+    }).join('');
+  }
+  document.getElementById('plan-label').textContent=st.ahead+'試合組む';
+  var fp=firstPlanned();
+  document.getElementById('start-btn').textContent= fp>=0 ? '▶ 第'+st.rounds[fp].no+'試合を開始' : '▶ 開始';
+  document.getElementById('board').classList.toggle('has-sel',!!sel);
+  renderHint(); renderToday(); renderSettings();
+  requestAnimationFrame(drawLines);
+}
+function cardHtml(id,count,pos,extra){
+  if(!id) return '<div class="card empty" '+posAttr(pos)+'>空き</div>';
+  var m=mem(id); if(!m) return '';
+  var cls='card lv'+m.level+(m.name.length>=3?' long':'')+(extra||'')+(sel&&sel.id===id?' sel':'');
+  return '<div class="'+cls+'" '+posAttr(pos)+' data-id="'+id+'">'+esc(m.name)+'<span class="gm">('+count+')</span></div>';
+}
+function posAttr(p){ return 'data-r="'+p.r+'" data-kind="'+p.kind+'"'+(p.kind==='c'?' data-c="'+p.c+'" data-s="'+p.s+'"':''); }
+function roundHtml(r,i){
+  var counts=countsBefore(i);
+  var tag= r.state==='done'?'✓ 終了': r.state==='playing'?'▶ 試合中':'予定';
+  var h='<div class="round '+r.state+'" id="round-'+i+'"><div class="round-hd"><b>第'+r.no+'試合</b><span class="round-tag">'+tag+'</span></div><div class="round-grid">';
+  for(var c=0;c<st.courts;c++){
+    var ct=r.courts[c]||[null,null,null,null];
+    h+='<div class="col">';
+    for(var s=0;s<4;s++){
+      var id=ct[s]; var pin=(r.state==='planned'&&r.locks&&r.locks[c+'-'+s]===id&&id)?' pin':'';
+      h+=cardHtml(id,(counts[id]||0)+1,{r:i,kind:'c',c:c,s:s},pin);
+    }
+    h+='</div>';
+  }
+  h+='<div class="col rest">';
+  (r.rest||[]).forEach(function(id){
+    var pin=(r.state==='planned'&&(r.forcedRest||[]).indexOf(id)>=0)?' pin':'';
+    h+=cardHtml(id,counts[id]||0,{r:i,kind:'r'},pin);
+  });
+  if(r.state!=='done'){ // 休憩中（本日タブで「休憩」）の人は薄く表示
+    st.members.forEach(function(m){ if(st.status[m.id]==='rest') h+=cardHtml(m.id,counts[m.id]||0,{r:i,kind:'x'},' resting'); });
+  }
+  h+='</div></div></div>';
+  return h;
+}
+function renderHint(){
+  var el=document.getElementById('hint');
+  if(!st.rounds.length){ el.innerHTML='📋本日タブで参加者を確認 → 🎲で予定を組む'; return; }
+  if(sel){
+    var m=mem(sel.id);
+    el.innerHTML='<b>'+esc(m?m.name:'')+'</b> さんの動きを表示中'+(editable(sel.r)?'｜同じ試合の別カードをタップで入れ替え':'')+'｜もう一度タップで解除';
+  } else el.innerHTML='カードをタップ＝その人の動き／予定の試合は長押しドラッグで入れ替え';
+}
+function drawLines(){
+  var svg=document.getElementById('lines'), board=document.getElementById('board');
+  svg.setAttribute('width',board.scrollWidth); svg.setAttribute('height',board.scrollHeight);
+  svg.style.width=board.scrollWidth+'px'; svg.style.height=board.scrollHeight+'px';
+  if(!sel){ svg.innerHTML=''; return; }
+  var b=board.getBoundingClientRect();
+  var pts=[].slice.call(board.querySelectorAll('.card.sel')).map(function(el){
+    var r=el.getBoundingClientRect(); return [r.left+r.width/2-b.left, r.top+r.height/2-b.top];
+  });
+  if(pts.length<2){ svg.innerHTML=''; return; }
+  var d='M'+pts.map(function(p){return p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' L');
+  svg.innerHTML='<path d="'+d+'" fill="none" stroke="#ffd666" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>'
+    +pts.map(function(p){return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="#ffd666"/>';}).join('');
+}
+function scrollToRound(i){
+  var el=document.getElementById('round-'+i); if(!el) return;
+  var top=el.getBoundingClientRect().top+window.scrollY-(document.getElementById('hdr').offsetHeight+44);
+  window.scrollTo({top:top,behavior:'smooth'});
+}
+
+/* ---------- タップ・長押しドラッグ ---------- */
+function posOf(el){
+  var p={r:+el.dataset.r,kind:el.dataset.kind,id:el.dataset.id?+el.dataset.id:null};
+  if(p.kind==='c'){ p.c=+el.dataset.c; p.s=+el.dataset.s; }
+  return p;
+}
+function onTap(el){
+  var p=posOf(el);
+  if(p.kind==='x'){ toast('休憩中の人です（📋本日タブで「参加」に戻せます）'); return; }
+  if(sel && sel.pos && p.r===sel.r && editable(p.r) && !(p.id && p.id===sel.id)){
+    if(swap(sel.pos,p)){ sel=null; render(); toast('入れ替えました 📌'); return; }
+  }
+  if(!p.id){ sel=null; render(); return; }
+  if(sel && sel.id===p.id && sel.r===p.r){ sel=null; }
+  else sel={id:p.id,r:p.r,pos:p};
+  render();
+}
+var drag=null; // {el,pos,timer,x,y,active,ghost,target}
+function cardFrom(t){ while(t && t!==document.body){ if(t.classList && t.classList.contains('card')) return t; t=t.parentNode; } return null; }
+function pressStart(el,x,y){
+  drag={el:el,pos:posOf(el),x:x,y:y,active:false,ghost:null,target:null,timer:null};
+  if(editable(drag.pos.r) && drag.pos.kind!=='x'){
+    drag.timer=setTimeout(function(){ beginDrag(); },380);
+  }
+}
+function beginDrag(){
+  if(!drag) return;
+  drag.active=true;
+  var g=drag.el.cloneNode(true); g.classList.add('drag-ghost'); g.classList.remove('sel');
+  var r=drag.el.getBoundingClientRect(); g.style.width=r.width+'px';
+  g.style.left=drag.x+'px'; g.style.top=drag.y+'px';
+  document.body.appendChild(g); drag.ghost=g;
+  drag.el.style.opacity='.3';
+  if(navigator.vibrate) navigator.vibrate(15);
+}
+function pressMove(x,y,ev){
+  if(!drag) return;
+  if(!drag.active){
+    if(Math.abs(x-drag.x)>10||Math.abs(y-drag.y)>10){ clearTimeout(drag.timer); drag.moved=true; }
+    return;
+  }
+  if(ev) ev.preventDefault(); // ドラッグ中は画面をスクロールさせない
+  drag.ghost.style.left=x+'px'; drag.ghost.style.top=y+'px';
+  var t=cardFrom(document.elementFromPoint(x,y));
+  if(drag.target && drag.target!==t) drag.target.classList.remove('drop');
+  drag.target=null;
+  if(t && t!==drag.el){ var p=posOf(t); if(p.r===drag.pos.r && p.kind!=='x' && !(p.kind==='r'&&drag.pos.kind==='r')){ t.classList.add('drop'); drag.target=t; } }
+  // 画面の端でゆっくりスクロール
+  var H=window.innerHeight; if(y<120) window.scrollBy(0,-8); else if(y>H-150) window.scrollBy(0,8);
+}
+function pressEnd(){
+  if(!drag) return false;
+  var d=drag; drag=null; clearTimeout(d.timer);
+  if(d.active){
+    if(d.ghost) d.ghost.remove(); d.el.style.opacity='';
+    if(d.target){ d.target.classList.remove('drop'); if(swap(d.pos,posOf(d.target))){ sel=null; render(); toast('入れ替えました 📌'); } }
+    return true;
+  }
+  if(!d.moved){ onTap(d.el); return true; }
+  return false;
+}
+function pressCancel(){ if(!drag) return; clearTimeout(drag.timer); if(drag.ghost) drag.ghost.remove(); drag.el.style.opacity=''; if(drag.target) drag.target.classList.remove('drop'); drag=null; }
+
+var board=document.getElementById('board');
+board.addEventListener('touchstart',function(e){ var el=cardFrom(e.target); if(!el) return; var t=e.touches[0]; pressStart(el,t.clientX,t.clientY); },{passive:true});
+document.addEventListener('touchmove',function(e){ if(!drag) return; var t=e.touches[0]; pressMove(t.clientX,t.clientY,e); },{passive:false});
+document.addEventListener('touchend',function(e){ if(drag){ if(pressEnd()) e.preventDefault(); } },{passive:false});
+document.addEventListener('touchcancel',pressCancel);
+board.addEventListener('mousedown',function(e){ var el=cardFrom(e.target); if(!el) return; pressStart(el,e.clientX,e.clientY); });
+document.addEventListener('mousemove',function(e){ if(drag) pressMove(e.clientX,e.clientY,null); });
+document.addEventListener('mouseup',function(){ pressEnd(); });
+board.addEventListener('click',function(e){ if(!cardFrom(e.target) && sel){ sel=null; render(); } });
+window.addEventListener('resize',function(){ requestAnimationFrame(drawLines); setHdrH(); });
+
+/* ---------- 本日タブ ---------- */
+function renderToday(){
+  // 終了・試合中の試合だけ数える（予定は含めない）
+  var fp=firstPlanned(); var counts=countsBefore(fp<0?st.rounds.length:fp);
+  var n=activeIds().length, r=st.members.filter(function(m){return st.status[m.id]==='rest';}).length;
+  document.getElementById('today-sum').innerHTML='参加 <b>'+n+'</b>人　休憩 '+r+'人　（'+st.courts+'コート＝'+(st.courts*4)+'人が試合、残りは休憩）';
+  var list=st.members.slice().sort(function(a,b){return b.level-a.level||a.id-b.id;});
+  document.getElementById('today-list').innerHTML=list.map(function(m){
+    var s=st.status[m.id];
+    function b(v,l){ return '<button class="'+v+(s===v?' on':'')+'" onclick="setStatus('+m.id+',\''+v+'\')">'+l+'</button>'; }
+    return '<div class="mrow"><span class="dot" style="background:var(--lv'+m.level+')"></span><span class="nm">'+esc(m.name)+'</span>'
+      +'<span class="cnt">'+LV_NAME[m.level]+'・'+(counts[m.id]||0)+'試合</span>'
+      +'<div class="seg">'+b('in','参加')+b('rest','休憩')+b('out','帰宅')+'</div></div>';
+  }).join('');
+}
+function setStatus(id,v){
+  snap(); st.status[id]=v;
+  var fp=firstPlanned();
+  if(fp>=0){ planFrom(fp); }
+  // 試合中の試合の休憩欄も更新
+  st.rounds.forEach(function(r,i){ if(r.state==='playing') recomputeRest(i); });
+  save(); render();
+  var m=mem(id); toast(m.name+'：'+(v==='in'?'参加':v==='rest'?'休憩':'帰宅')+(fp>=0?'（予定を組み直しました）':''));
+}
+
+/* ---------- 設定 ---------- */
+function seg(id,vals,cur,fn){
+  document.getElementById(id).innerHTML=vals.map(function(v){
+    return '<button class="in'+(v===cur?' on':'')+'" onclick="'+fn+'('+v+')">'+v+'</button>';
+  }).join('');
+}
+function renderSettings(){
+  seg('seg-courts',[2,3,4],st.courts,'setCourts');
+  seg('seg-ahead',[1,2,3,4],st.ahead,'setAhead');
+  document.getElementById('chk-auto').checked=!!st.auto;
+  document.getElementById('chk-hidedone').checked=!!st.hideDone;
+}
+function setCourts(n){
+  if(st.rounds.some(function(r){return r.state!=='planned';}) && !confirm('コート数を変えると、予定の試合を組み直します。よろしいですか？')) return;
+  snap(); st.courts=n;
+  st.rounds.forEach(function(r){ if(r.state==='planned'){ r.locks={}; r.forcedRest=[]; } else { while(r.courts.length<n) r.courts.push([null,null,null,null]); } });
+  var fp=firstPlanned(); if(fp>=0) planFrom(fp);
+  save(); render();
+}
+function setAhead(n){
+  snap(); st.ahead=n;
+  // 予定が多すぎる場合は後ろから削る
+  var planned=st.rounds.filter(function(r){return r.state==='planned';}).length;
+  while(planned>n){ st.rounds.pop(); planned--; }
+  if(st.rounds.length) topUp();
+  save(); render();
+}
+function setAuto(v){ st.auto=v; save(); }
+function setHideDone(v){ st.hideDone=v; save(); render(); }
+function resetProto(){ if(!confirm('試作データを最初の状態に戻しますか？')) return; st=defaultState(); hist=[]; sel=null; save(); closeDrawers(); render(); toast('最初の状態に戻しました'); }
+
+/* ---------- 画面まわり ---------- */
+function showTab(t){
+  ['court','today'].forEach(function(x){
+    document.getElementById('pane-'+x).classList.toggle('on',x===t);
+    document.getElementById('tab-'+x).classList.toggle('on',x===t);
+  });
+  document.getElementById('bottom').style.display= t==='court'?'':'none';
+  if(t==='court') requestAnimationFrame(drawLines);
+}
+function openDrawer(w){ closeDrawers(); document.getElementById('drawer-'+w).classList.add('on'); document.getElementById('overlay').classList.add('on'); }
+function closeDrawers(){ ['menu','settings'].forEach(function(w){ document.getElementById('drawer-'+w).classList.remove('on'); }); document.getElementById('overlay').classList.remove('on'); }
+function soon(name){ toast(name+'：試作では未実装です'); }
+function hideRotateTip(){ document.getElementById('rotate-tip').classList.remove('show'); try{ localStorage.setItem(KEY+'_tip','1'); }catch(e){} }
+var toastTimer=null;
+function toast(msg){ var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove('on'); },1900); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function setHdrH(){ document.documentElement.style.setProperty('--hdr-h',document.getElementById('hdr').offsetHeight+'px'); }
+
+(function boot(){
+  var d=new Date(), wd='日月火水木金土'.charAt(d.getDay());
+  document.getElementById('hdr-date').textContent=(d.getMonth()+1)+'/'+d.getDate()+'('+wd+')';
+  load();
+  try{ if(!localStorage.getItem(KEY+'_tip')) document.getElementById('rotate-tip').classList.add('show'); }catch(e){}
+  setHdrH(); render();
+})();
+</script>
+</body>
+</html>
