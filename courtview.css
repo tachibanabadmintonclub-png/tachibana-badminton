@@ -124,3 +124,31 @@ body:has(#code-overlay) .nv-bottom{display:none}
 .nvm-tx small{display:block;font-size:10px;font-weight:400;margin-top:1px}
 .nvm-note{color:var(--text3)}
 #draw-officer-badge{color:var(--nv-accent)}
+
+/* 本日タブ（新） */
+#nv-today{margin-bottom:10px}
+.nvt-sum{font-size:13px;color:var(--text2);margin-bottom:8px;line-height:1.6}
+.nvt-sum b{color:var(--nv-accent);font-size:16px}
+.nvt-sum small{font-size:11px;color:var(--text3)}
+.nvt-warn{color:#ffe08a}
+.nvt-start{display:block;width:100%;padding:13px;margin-bottom:10px;border-radius:14px;border:1px solid var(--nv-accent);background:var(--nv-accent);color:#2a0f1e;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+.nvt-all{display:flex;gap:8px;margin-bottom:10px}
+.nvt-all button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
+.nvt-grp{font-size:11px;font-weight:700;color:var(--text3);margin:10px 2px 5px}
+.nvt-grp.vis{color:var(--nv-purple)}
+.nvt-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid var(--border);border-radius:12px;background:var(--bg2);margin-bottom:5px}
+.nvt-row .dot{width:12px;height:12px;border-radius:50%;flex:0 0 12px}
+.nvt-row .nm{flex:1;min-width:0;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nvt-row .cnt{font-size:11px;color:var(--text3);white-space:nowrap}
+.nvt-row.off{opacity:.5}
+.nvt-row.off .nm{font-weight:500}
+.nvt-late{font-size:10px;color:#ffe08a;margin-left:4px}
+.nvt-seg{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;flex:0 0 auto}
+.nvt-seg button{border:none;background:transparent;color:var(--text3);font-size:12px;padding:7px 9px;font-family:inherit;cursor:pointer}
+.nvt-seg button.on.in{background:var(--nv-accent);color:#2a0f1e;font-weight:700}
+.nvt-seg button.on.rest{background:#8d84a8;color:#fff;font-weight:700}
+.nvt-seg button.on.out{background:#3d3658;color:#fff;font-weight:700}
+
+/* 画面（モーダル）右上の ✕：スクロールしても上に残る */
+.modal-x-wrap{position:sticky;top:-8px;height:0;z-index:20}
+.modal-x{position:absolute;right:0;top:-6px;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:15px;line-height:1;cursor:pointer;font-family:inherit}

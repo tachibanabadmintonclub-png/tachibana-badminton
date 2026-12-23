@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tachibana Badminton v0.0.10 - 使い方ガイド</title>
+<title>Tachibana Badminton v0.0.11 - 使い方ガイド</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -114,7 +114,7 @@ tr:nth-child(even) td { background: rgba(255,255,255,.02); }
   </div>
   <div class="sidebar-logo" style="margin-top:10px">
     <div class="title">Tachibana BADMINTON</div>
-    <div class="ver">v0.0.10 使い方ガイド</div>
+    <div class="ver">v0.0.11 使い方ガイド</div>
   </div>
   <div class="nav-section">はじめに</div>
   <a href="#quickstart" class="nav-item">▶ はじめての方へ</a>
@@ -236,7 +236,7 @@ tr:nth-child(even) td { background: rgba(255,255,255,.02); }
 <div class="flow">
   <div class="flow-item">①本日タブで<br>来た人を選ぶ</div>
   <div class="flow-arrow">→</div>
-  <div class="flow-item">②セッション<br>開始</div>
+  <div class="flow-item">②今日の練習を<br>はじめる</div>
   <div class="flow-arrow">→</div>
   <div class="flow-item">③🎲 次を組む</div>
   <div class="flow-arrow">→</div>
@@ -247,11 +247,11 @@ tr:nth-child(even) td { background: rgba(255,255,255,.02); }
 
 <div class="card accent" style="margin-top:20px">
   <div class="card-title">① 📋本日タブ：来た人を選ぶ</div>
-  <p style="margin:0;font-size:13px;color:var(--text2)">来た人の名前をタップして色を付けます（もう一度タップで外れる）。「全員選択」「全員解除」もあります。ゲストは「＋ビジター」で追加。</p>
+  <p style="margin:0;font-size:13px;color:var(--text2)">来た人の［参加］を押します（もう一度押すと外れる）。「✅ 全選択」「⬜ 全解除」もあります。ゲストは下の「＋ビジター」で追加。</p>
 </div>
 <div class="card accent">
-  <div class="card-title">② セッション開始</div>
-  <p style="margin:0;font-size:13px;color:var(--text2)">「セッション開始」を押すと、今日の練習が始まり、コート画面に移ります。</p>
+  <div class="card-title">② ▶ 今日の練習をはじめる</div>
+  <p style="margin:0;font-size:13px;color:var(--text2)">本日タブの「▶ 今日の練習をはじめる」を押すと、今日の練習が記録されはじめ、コート画面に移ります。</p>
 </div>
 <div class="card accent">
   <div class="card-title">③ 🎲 次を組む</div>
@@ -317,10 +317,10 @@ tr:nth-child(even) td { background: rgba(255,255,255,.02); }
 
 <table>
 <tr><th>こんなとき</th><th>やること</th></tr>
-<tr><td>遅れて来た</td><td>📋本日タブで、その人の名前をタップして参加にする。予定の試合に自動で入ります。</td></tr>
+<tr><td>遅れて来た</td><td>📋本日タブで、その人の［参加］を押す。予定の試合に自動で入ります（⏰途中参加 と表示）。</td></tr>
 <tr><td>1試合だけ休みたい</td><td>予定の試合で、その人のカードを休憩の列の人と入れ替える。</td></tr>
-<tr><td>しばらく休みたい</td><td>☰ → 👥 メンバーで、その人の 😴 をオンにする（戻るときはオフ）。灰色 💤 で表示され、組み合わせに入りません。</td></tr>
-<tr><td>帰った</td><td>📋本日タブで、その人の名前をタップして参加を外す。</td></tr>
+<tr><td>しばらく休みたい</td><td>📋本日タブで、その人の［休憩］を押す（戻るときは［参加］）。灰色 💤 で表示され、組み合わせに入りません。</td></tr>
+<tr><td>帰った</td><td>📋本日タブで、その人の［帰宅］を押す。「全選択」を押しても参加に戻りません。</td></tr>
 </table>
 
 <div class="card green">
@@ -336,16 +336,18 @@ tr:nth-child(even) td { background: rgba(255,255,255,.02); }
 <p>その日来た人を選ぶ画面です。</p>
 
 <figure>
-  <img class="shot" src="img/manual-today.png?v=0.0.10" alt="本日ページ">
-  <figcaption class="shot-cap">色が付いている名前＝今日の参加者</figcaption>
+  <img class="shot" src="img/manual-today.png?v=0.0.11" alt="本日ページ">
+  <figcaption class="shot-cap">1人ずつ［参加｜休憩｜帰宅］を選びます</figcaption>
 </figure>
 
 <table>
 <tr><th>操作</th><th>説明</th></tr>
-<tr><td>名前をタップ</td><td>参加 ／ 不参加 の切り替え（途中参加・途中帰宅もここで）</td></tr>
-<tr><td>全員選択 / 全員解除</td><td>まとめて参加・不参加にする</td></tr>
+<tr><td>［参加］</td><td>今日の参加者にする（もう一度押すと不参加）</td></tr>
+<tr><td>［休憩］</td><td>来ているけれど休憩中。組み合わせに入りません</td></tr>
+<tr><td>［帰宅］</td><td>来たけれど帰った人</td></tr>
+<tr><td>✅ 全選択 / ⬜ 全解除</td><td>まとめて参加・不参加にする（帰宅の人はそのまま）</td></tr>
 <tr><td>＋ビジター</td><td>その日だけのゲストを追加</td></tr>
-<tr><td>セッション開始</td><td>今日の練習を始める（練習日として記録されます）</td></tr>
+<tr><td>▶ 今日の練習をはじめる</td><td>今日の練習を記録しはじめる（練習日として記録されます）。はじめる前は画面の一番上にも出ます</td></tr>
 <tr><td>👑 運営管理</td><td>管理者を決める・変える</td></tr>
 <tr><td>🔄 最初からやり直す</td><td>今日の参加者・試合・組み合わせをすべて消す（お試しで使ったあとなど）</td></tr>
 <tr><td>📝 今日の試合履歴</td><td>誰と誰が、何時に、どのコートで試合したかの一覧</td></tr>
@@ -386,7 +388,7 @@ tr:nth-child(even) td { background: rgba(255,255,255,.02); }
 
 <table>
 <tr><th>項目</th><th>説明</th></tr>
-<tr><td>開催回数</td><td>セッションを開始した練習日の数</td></tr>
+<tr><td>開催回数</td><td>「今日の練習をはじめる」を押した練習日の数</td></tr>
 <tr><td>平均試合数・参加人数・参加率</td><td>1日あたりの平均</td></tr>
 <tr><td>練習日一覧</td><td>日付ごとの参加者数・試合数。「日付削除」でその日だけ消せます。</td></tr>
 <tr><td>参加率ランキング</td><td>初めて来た日からの出席率</td></tr>
@@ -423,12 +425,13 @@ tr:nth-child(even) td { background: rgba(255,255,255,.02); }
 <!-- ══════════ SETTINGS ══════════ -->
 <section id="settings">
 <h2>⚙️ 設定</h2>
-<p>画面右上の ⚙️ から開きます。</p>
+<p>画面右上の ⚙️ から開きます。設定などの画面は、右上の ✕ でも閉じられます。</p>
 
 <h3>コート画面（この端末だけの設定）</h3>
 <table>
 <tr><th>設定</th><th>説明</th><th>はじめ</th></tr>
 <tr><td>新しいコート画面を使う</td><td>オフにすると、以前の抽選画面になります</td><td>オン</td></tr>
+<tr><td>新しい本日画面を使う</td><td>オフにすると、名前ボタンをタップする以前の形になります</td><td>オン</td></tr>
 <tr><td>開始したら次の試合を自動で組む</td><td>「▶ 開始」のあと、予定を1つ自動で追加</td><td>オン</td></tr>
 <tr><td>予定を自動で組み直す</td><td>開始や参加者の変更のたびに、予定を組み直す（📌 のカードはそのまま）</td><td>オン</td></tr>
 <tr><td>遅れて来た人・休憩明けの人を優先</td><td><a href="#late" style="color:var(--accent)">遅刻・休憩・帰宅</a>を参照</td><td>オン</td></tr>
@@ -512,7 +515,7 @@ tr:nth-child(even) td { background: rgba(255,255,255,.02); }
 </table>
 
 <div class="div"></div>
-<p style="text-align:center;color:var(--text3);font-size:12px">Tachibana Badminton v0.0.10 使い方ガイド</p>
+<p style="text-align:center;color:var(--text3);font-size:12px">Tachibana Badminton v0.0.11 使い方ガイド</p>
 </section>
 
 </main>

@@ -3,7 +3,7 @@
    STATE SCHEMA
 ============================================================ */
 const CURRENT_YEAR = new Date().getFullYear();
-const APP_VERSION = '0.0.10';
+const APP_VERSION = '0.0.11';
 
 let S = {
   version: APP_VERSION,
@@ -1285,10 +1285,11 @@ function renderToday(){
     html+=buildTodayChips(visitor);
   }
   document.getElementById('today-chips').innerHTML=html;
+  if(typeof nvRenderToday==='function') nvRenderToday();
 }
 function renderTodayRanking(){
   var el=document.getElementById('today-ranking-list'); if(!el) return;
-  if(!S.todayParticipants.length){ el.innerHTML='<div style="color:var(--text3);font-size:12px;padding:8px 0">セッション開始後に表示されます</div>'; return; }
+  if(!S.todayParticipants.length){ el.innerHTML='<div style="color:var(--text3);font-size:12px;padding:8px 0">「今日の練習をはじめる」のあとに表示されます</div>'; return; }
   var maxG=Math.max.apply(null,S.todayParticipants.map(function(id){var m=S.members.find(function(x){return x.id===id;});return m?(m.todayGames||0):0;}).concat([1]));
   var ranked=S.todayParticipants.map(function(id){return S.members.find(function(m){return m.id===id;});}).filter(Boolean)
     .sort(function(a,b){return b.consecutiveGames-a.consecutiveGames;});
@@ -1321,12 +1322,13 @@ function buildTodayChips(members){
 function toggleTodayParticipant(id){
   const idx=S.todayParticipants.indexOf(id);
   if(idx>=0) S.todayParticipants.splice(idx,1);
-  else S.todayParticipants.push(id);
+  else { S.todayParticipants.push(id); var gm=S.members.find(function(x){return x.id===id;}); if(gm&&gm.status==='gone') gm.status='active'; }
   save(); renderToday(); renderWaiting();
 }
 function selectAllToday(){
   if(!requireAdmin()) return;
   S.todayParticipants=[...new Set(S.members.filter(m=>(m.year||CURRENT_YEAR)===CURRENT_YEAR).map(m=>m.id))];
+  S.members.forEach(function(m){ if(m.status==='gone') m.status='active'; });
   save(); renderToday(); renderWaiting();
 }
 function clearAllToday(){
@@ -1338,7 +1340,7 @@ function startSession(){
   if(!S.todayParticipants.length){ toast('参加メンバーを選択してください'); return; }
   S.todayDate=todayStr();
   S.members.forEach(function(m){if(S.todayParticipants.includes(m.id))m.lastWaitStart=Date.now();});
-  save(); toast('セッションを開始しました'); switchTab('court');
+  save(); toast('今日の練習をはじめました 🏸'); switchTab('court');
 }
 function confirmStartSession(){
   if(!requireAdmin()) return;
@@ -1351,8 +1353,8 @@ function confirmStartSession(){
     if(!lc[l.name]) lc[l.name]=0; lc[l.name]++;
   });
   const ls=Object.entries(lc).map(function(e){return e[0]+':'+e[1]+'人';}).join(' / ');
-  const msg='参加者 '+n+'人（'+ls+'）でセッションを開始します。\n\n途中参加・途中帰宅は本日タブでいつでも変更できます。';
-  confirmDialog('セッション開始',msg,function(){startSession();},'開始する','primary');
+  const msg='参加者 '+n+'人（'+ls+'）で今日の練習をはじめます。\n\n遅れて来た人・帰った人は、本日タブでいつでも変更できます。';
+  confirmDialog('今日の練習をはじめる',msg,function(){startSession();},'はじめる','primary');
 }
 let _afterMemberSave=null;
 function openQuickVisitorModal(){
@@ -1529,7 +1531,7 @@ function drawAll(){
   if(!requireDrawOfficer()) return;
   
   if(!S.todayParticipants.length && !S.todayDate){
-    toast('「本日」タブで参加メンバーを選択してセッションを開始してください');
+    toast('「本日」タブで参加メンバーを選んで「今日の練習をはじめる」を押してください');
     return;
   }
   pushHistory();
@@ -1556,7 +1558,7 @@ function drawAll(){
 function reshuffleCourt(courtId){
   if(!requireDrawOfficer()) return;
   if(!S.todayParticipants.length && !S.todayDate){
-    toast('「本日」タブでセッションを開始してください');
+    toast('「本日」タブで「今日の練習をはじめる」を押してください');
     return;
   }
   pushHistory();
@@ -1637,7 +1639,7 @@ function endSession(){
   S.members.forEach(m=>{ m.consecutiveGames=0; m.lastWaitStart=Date.now(); m.status='active'; });
   S.courts.forEach(c=>{ c.players=null; c.confirmed=false; });
   S.todayParticipants=[]; S.todayDate=null; S.todayMatches=[]; S.rounds=[]; S.roundMeta={};
-  save(); renderAll(); toast('セッション終了・成績を保存しました 📊');
+  save(); renderAll(); toast('今日の練習を終了・成績を保存しました 📊');
 }
 
 /* ============================================================
@@ -1819,7 +1821,7 @@ function renderWaiting(){
   renderFaceLegend();
 
   // --- WAITING zone ---
-  var emptyMsg=hasSession?'全員参加中または休憩中':'「本日」タブで参加メンバーを選択してセッションを開始してください';
+  var emptyMsg=hasSession?'全員参加中または休憩中':'「本日」タブで参加メンバーを選んで「今日の練習をはじめる」を押してください';
   if(!waiting.length){
     document.getElementById('waiting-list').innerHTML='<span style="color:var(--text3);font-size:11px;padding:6px 0;display:block">'+emptyMsg+'</span>';
     document.getElementById('wait-count-badge').textContent='0人';
@@ -2263,7 +2265,7 @@ function toCsv(rows){
     }).join(',');
   }).join('\r\n')+'\r\n';
 }
-function memberStatusJa(st){ return st==='resting'?'休憩中':st==='tired'?'限界':'通常'; }
+function memberStatusJa(st){ return st==='resting'?'休憩中':st==='tired'?'限界':st==='gone'?'帰宅':'通常'; }
 // メンバー一覧（見る用）
 function exportMembersCsv(){
   var rows=[['名前','レベル','グループ','区分','累計試合数','今日の試合数','参加回数','最終参加日','状態','コメント']];
@@ -2439,7 +2441,7 @@ function saveFaceEmoji(i,v){
    HISTORY (undo)
 ============================================================ */
 function pushHistory(){
-  S.history.push(JSON.parse(JSON.stringify({courts:S.courts,members:S.members.map(m=>({...m})),todayMatches:S.todayMatches||[],rounds:S.rounds||[],roundMeta:S.roundMeta||{}})));
+  S.history.push(JSON.parse(JSON.stringify({courts:S.courts,members:S.members.map(m=>({...m})),todayMatches:S.todayMatches||[],rounds:S.rounds||[],roundMeta:S.roundMeta||{},todayParticipants:S.todayParticipants||[]})));
   if(S.history.length>20) S.history.shift();
 }
 function undoLast(){
@@ -2449,7 +2451,8 @@ function undoLast(){
   if(prev.todayMatches) S.todayMatches=prev.todayMatches;
   if(prev.rounds) S.rounds=prev.rounds;
   if(prev.roundMeta) S.roundMeta=prev.roundMeta;
-  save(); renderCourts(); renderWaiting(); renderMembers(); toast('元に戻しました');
+  if(prev.todayParticipants) S.todayParticipants=prev.todayParticipants;
+  save(); renderCourts(); renderWaiting(); renderMembers(); try{ renderToday(); renderTodayRanking(); }catch(e){} toast('元に戻しました');
 }
 
 /* ============================================================
@@ -3118,7 +3121,7 @@ function fbListenCommands(){
     } else if(d.cmd==='sessionStart'){
       if(d.data&&d.data.participants) S.todayParticipants=d.data.participants;
       if(d.data&&d.data.date) S.todayDate=d.data.date;
-      save(); renderAll(); toast('セッションが開始されました');
+      save(); renderAll(); toast('今日の練習がはじまりました');
     }
   });
 }

@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BadmintonDraw">
 <meta name="theme-color" content="#070c18">
-<title>Tachibana Badminton v0.0.10</title>
+<title>Tachibana Badminton v0.0.11</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=0.0.10">
-<link rel="stylesheet" href="courtview.css?v=0.0.10">
+<link rel="stylesheet" href="app.css?v=0.0.11">
+<link rel="stylesheet" href="courtview.css?v=0.0.11">
 
 
 <!-- Firebase SDK -->
@@ -41,7 +41,7 @@
 <div class="nvm-bd" id="nvm-bd" onclick="nvmClose()"></div>
 <div class="nvm" id="nvm">
   <div class="nvm-head">
-    <div class="hdr-logo" style="font-size:16px">Tachibana <span style="color:var(--text2);font-size:12px">BM</span><span style="color:var(--text3);font-size:9px;margin-left:2px">v0.0.10</span></div>
+    <div class="hdr-logo" style="font-size:16px">Tachibana <span style="color:var(--text2);font-size:12px">BM</span><span style="color:var(--text3);font-size:9px;margin-left:2px">v0.0.11</span></div>
     <div class="nvm-sub"><span class="hdr-date" id="hdr-date"></span><span id="fb-status-text">-</span></div>
   </div>
   <div class="nvm-proj">
@@ -116,7 +116,8 @@
 
 <!-- ========== TODAY PANE ========== -->
 <div class="pane" id="pane-today">
-  <div class="today-section">
+  <div id="nv-today" style="display:none"></div>
+  <div class="today-section" id="legacy-today">
     <div class="sec-hd" style="margin-top:0">
       <div class="sec-title">本日の参加メンバー</div>
       <div class="badge accent" id="today-count-badge">0人</div>
@@ -126,14 +127,14 @@
     <div id="today-chips"></div>
   </div>
   <div style="display:flex;gap:7px;flex-wrap:wrap" id="admin-today-btns">
-    <button class="btn ghost sm" onclick="selectAllToday()">全員選択</button>
-    <button class="btn ghost sm" onclick="clearAllToday()">全員解除</button>
+    <button class="btn ghost sm legacy-today-btn" onclick="selectAllToday()">全員選択</button>
+    <button class="btn ghost sm legacy-today-btn" onclick="clearAllToday()">全員解除</button>
     <button class="btn purple sm" onclick="openQuickVisitorModal()">＋ビジター</button>
-    <button class="btn primary sm" onclick="confirmStartSession()" style="margin-left:auto">セッション開始</button>
+    <button class="btn primary sm" onclick="confirmStartSession()" style="margin-left:auto">▶ 今日の練習をはじめる</button>
   </div>
   <button class="btn full sm" style="margin-top:6px;background:var(--yellow-a);border:1px solid var(--yellow);color:var(--yellow)" onclick="openModal('modal-admin')">👑 運営管理</button>
   <button class="btn warn full" onclick="resetTodayFull()" style="margin-top:8px;width:100%">🔄 最初からやり直す</button>
-  <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:9px 12px;margin-top:10px;font-size:11px;color:var(--text3);line-height:1.6">💡 <b style="color:var(--text2)">途中参加・途中帰宅</b>はセッション開始後も「本日」タブで随時変更できます。コートに既にいる人の変更は試合後に反映されます。</div>
+  <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:9px 12px;margin-top:10px;font-size:11px;color:var(--text3);line-height:1.6">💡 <b style="color:var(--text2)">途中参加・途中帰宅</b>は、練習をはじめた後も「本日」タブでいつでも変更できます。コートに既にいる人の変更は試合後に反映されます。</div>
   <div class="sec-hd" style="margin-top:16px">
     <div class="sec-title">本日の出場数ランキング</div>
   </div>
@@ -266,6 +267,10 @@
   <div class="set-row">
     <div><div class="set-row-lbl">新しいコート画面を使う</div><div class="set-row-sub">オフにすると、従来の抽選画面になります</div></div>
     <label class="toggle"><input type="checkbox" id="nv-pref-new" onchange="nvSetPref('view',this.checked?'new':'legacy')"><span class="toggle-track"></span></label>
+  </div>
+  <div class="set-row">
+    <div><div class="set-row-lbl">新しい本日画面を使う</div><div class="set-row-sub">1人ずつ［参加｜休憩｜帰宅］を選ぶ形。オフで名前ボタンの形</div></div>
+    <label class="toggle"><input type="checkbox" id="nv-pref-today" onchange="nvSetPref('todayView',this.checked?'new':'legacy')"><span class="toggle-track"></span></label>
   </div>
   <div class="set-row">
     <div><div class="set-row-lbl">開始したら次の試合を自動で組む</div><div class="set-row-sub">「▶開始」のあと、予定を1つ自動で追加</div></div>
@@ -452,7 +457,7 @@
     ✅ メンバー追加・編集・削除<br>
     ✅ グループ・レベル管理<br>
     ✅ 本日の参加メンバー選択・変更<br>
-    ✅ セッション開始・終了<br>
+    ✅ 今日の練習のはじめ・終わり<br>
     ✅ データ設定・バックアップ<br>
     ✅ 年度切替・新年度追加<br>
     <span style="color:var(--text3)">※ 一般メンバーは閲覧と自分の休憩/限界ボタンのみ使用可能</span>
@@ -570,8 +575,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="courtview.js?v=0.0.10"></script>
-<script src="app.js?v=0.0.10"></script>
+<script src="courtview.js?v=0.0.11"></script>
+<script src="app.js?v=0.0.11"></script>
 </body>
 </html><div class="toast" id="toast"></div>
 

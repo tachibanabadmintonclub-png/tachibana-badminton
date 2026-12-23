@@ -13,18 +13,19 @@ var NV_PREFS_KEY='bm_nv_prefs';
 /* ---------- 端末ごとの設定 ---------- */
 function nvPrefs(){
   var p={}; try{ p=JSON.parse(localStorage.getItem(NV_PREFS_KEY))||{}; }catch(e){}
-  return {view:p.view||'new', autoNext:p.autoNext!==false, auto:p.auto!==false, latePri:p.latePri!==false};
+  return {view:p.view||'new', todayView:p.todayView||'new', autoNext:p.autoNext!==false, auto:p.auto!==false, latePri:p.latePri!==false};
 }
 function nvSetPref(k,v){
   var p=nvPrefs(); p[k]=v;
   try{ localStorage.setItem(NV_PREFS_KEY,JSON.stringify(p)); }catch(e){}
   if(k==='view'){ NV.sel=null; renderCourts(); }
+  if(k==='todayView'){ try{ renderToday(); }catch(e){} }
 }
 function nvEnabled(){ return nvPrefs().view!=='legacy'; }
 function nvFillSettings(){
   var p=nvPrefs();
   var set=function(id,v){ var el=document.getElementById(id); if(el) el.checked=v; };
-  set('nv-pref-new',p.view!=='legacy'); set('nv-pref-autonext',p.autoNext); set('nv-pref-auto',p.auto); set('nv-pref-late',p.latePri);
+  set('nv-pref-new',p.view!=='legacy'); set('nv-pref-today',p.todayView!=='legacy'); set('nv-pref-autonext',p.autoNext); set('nv-pref-auto',p.auto); set('nv-pref-late',p.latePri);
 }
 
 /* ---------- データの取り出し ---------- */
@@ -173,7 +174,7 @@ function nvAddNext(){
 /* ---------- ボタン操作（抽選担当・管理者のみ） ---------- */
 function nvReady(){
   if(!requireDrawOfficer()) return false;
-  if(!S.todayDate){ toast('先に📋本日タブで参加者を選び「セッション開始」をしてください'); return false; }
+  if(!S.todayDate){ toast('先に📋本日タブで参加者を選び「今日の練習をはじめる」を押してください'); return false; }
   return true;
 }
 function nvPlanNext(){
@@ -374,7 +375,7 @@ function nvRender(){
   head+='<div class="nv-ch rest">休憩</div>';
   var R=nvRounds(), body='';
   if(!S.todayDate && !R.length){
-    body='<div class="nv-empty">まだ今日のセッションが始まっていません。<br>📋本日タブで参加者を選んで「セッション開始」を押してください。<br><button class="btn primary sm" onclick="switchTab(\'today\')">📋 本日タブへ</button></div>';
+    body='<div class="nv-empty">まだ今日の練習がはじまっていません。<br>📋本日タブで参加者を選んで「▶ 今日の練習をはじめる」を押してください。<br><button class="btn primary sm" onclick="switchTab(\'today\')">📋 本日タブへ</button></div>';
   } else if(!R.length){
     body='<div class="nv-empty">まだ試合がありません。<br>'+(edit?'下の「🎲 次を組む」で予定を作り、「▶ 開始」で試合開始。':'抽選担当が組み合わせを作るまでお待ちください。')+'</div>';
   } else {
@@ -527,3 +528,78 @@ function nvmManual(){
   if(typeof enforceClubCodeGuard==='function' && !enforceClubCodeGuard(nvmManual)) return;
   window.location.href='manual.html?v='+(typeof APP_VERSION!=='undefined'?APP_VERSION:'');
 }
+
+
+/* ---------- 本日タブ（試作と同じ：1人ずつ 参加｜休憩｜帰宅） ---------- */
+function nvTodayState(m){
+  var inP=(S.todayParticipants||[]).indexOf(m.id)>=0;
+  if(m.status==='gone' && !inP) return 'out';
+  if(!inP) return 'off';
+  return m.status==='active' ? 'in' : 'rest';
+}
+function nvRenderToday(){
+  var box=document.getElementById('nv-today'), legacy=document.getElementById('legacy-today');
+  if(!box||!legacy) return;
+  var on=nvPrefs().todayView!=='legacy';
+  box.style.display=on?'':'none'; legacy.style.display=on?'none':'';
+  [].forEach.call(document.querySelectorAll('.legacy-today-btn'),function(b){ b.style.display=on?'none':''; });
+  if(!on) return;
+  var R=nvRounds(), fp=nvFirstPlanned(), counts=nvCounts(fp<0?R.length:fp), meta=nvMeta();
+  var members=S.members.filter(function(m){ return (m.year||CURRENT_YEAR)===CURRENT_YEAR; });
+  var lvOrd={}; S.levels.forEach(function(l){ lvOrd[l.id]=l.order; });
+  members.sort(function(a,b){ return ((a.type==='visitor')-(b.type==='visitor')) || ((lvOrd[b.levelId]||0)-(lvOrd[a.levelId]||0)) || String(a.name).localeCompare(String(b.name),'ja'); });
+  var n=0,r=0,g=0; members.forEach(function(m){ var s=nvTodayState(m); if(s==='in')n++; else if(s==='rest')r++; else if(s==='out')g++; });
+  var d=new Date(), wd='日月火水木金土'.charAt(d.getDay()), N=nvN();
+  var h='<div class="nvt-sum">'+(d.getMonth()+1)+'/'+d.getDate()+'('+wd+')　参加 <b>'+n+'</b>人　休憩 '+r+'人　帰宅 '+g+'人'
+    +'<br><small>（'+N+'コート＝'+(N*4)+'人が試合、残りは休憩）'+(S.todayDate?'':'　<span class="nvt-warn">まだ練習をはじめていません</span>')+'</small></div>';
+  if(!S.todayDate) h+='<button class="nvt-start" onclick="confirmStartSession()">▶ 今日の練習をはじめる</button>';
+  h+='<div class="nvt-all"><button onclick="nvTodayAll(\'in\')">✅ 全選択</button><button onclick="nvTodayAll(\'off\')">⬜ 全解除</button></div>';
+  var lastVis=null;
+  members.forEach(function(m){
+    var vis=m.type==='visitor';
+    if(vis!==lastVis){ h+='<div class="nvt-grp'+(vis?' vis':'')+'">'+(vis?'ビジター':'正規メンバー')+'</div>'; lastVis=vis; }
+    var s=nvTodayState(m), l=getLevelById(m.levelId);
+    function b(v,lb){ var to=(v==='in'&&s==='in')?'off':v; return '<button class="'+v+(s===v?' on':'')+'" onclick="nvTodaySet('+m.id+',\''+to+'\')">'+lb+'</button>'; }
+    var late=(s==='in'&&meta.offset&&meta.offset[m.id])?'<span class="nvt-late">⏰途中参加</span>':'';
+    h+='<div class="nvt-row'+(s==='off'||s==='out'?' off':'')+'"><span class="dot" style="background:'+nvLevelColor(m.levelId)+'"></span>'
+      +'<span class="nm">'+escH(m.name)+late+'</span><span class="cnt">'+escH(l.shortName||l.name)+'・'+(counts[m.id]||0)+'試合</span>'
+      +'<div class="nvt-seg">'+b('in','参加')+b('rest','休憩')+b('out','帰宅')+'</div></div>';
+  });
+  box.innerHTML=h;
+}
+function nvTodayApply(m,v){
+  var P=S.todayParticipants, i=P.indexOf(m.id);
+  if(v==='in'||v==='rest'){ if(i<0) P.push(m.id); m.status=(v==='in')?'active':'resting'; }
+  else { if(i>=0) P.splice(i,1); m.status=(v==='out')?'gone':'active'; }
+}
+function nvTodayAfter(){ save(); renderToday(); try{ renderTodayRanking(); renderWaiting(); }catch(e){} renderCourts(); }
+function nvTodaySet(id,v){
+  if(!requireDrawOfficer()) return;
+  var m=nvMem(id); if(!m) return;
+  pushHistory(); nvTodayApply(m,v); nvTodayAfter();
+  toast(m.name+'：'+({in:'参加',off:'不参加',rest:'休憩',out:'帰宅'}[v]));
+}
+function nvTodayAll(v){
+  if(!requireDrawOfficer()) return;
+  function go(){
+    pushHistory();
+    S.members.filter(function(m){ return (m.year||CURRENT_YEAR)===CURRENT_YEAR; }).forEach(function(m){
+      if(v==='in'){ if(nvTodayState(m)==='out') return; nvTodayApply(m,'in'); } else nvTodayApply(m,'off');
+    });
+    nvTodayAfter(); toast(v==='in'?'全員を参加にしました（帰宅の人をのぞく）':'全員を不参加にしました');
+  }
+  if(v==='off' && nvAnyStarted()) confirmDialog('全解除','全員を「不参加」にしますか？（試合の記録は残ります）',go,'全解除','danger');
+  else go();
+}
+
+/* ---------- 画面（モーダル）の右上に ✕ ---------- */
+function nvAddModalX(){
+  [].forEach.call(document.querySelectorAll('.modal-bd'),function(bd){
+    var m=bd.querySelector('.modal'); if(!m || m.querySelector('.modal-x-wrap')) return;
+    var w=document.createElement('div'); w.className='modal-x-wrap';
+    w.innerHTML='<button class="modal-x" aria-label="閉じる">✕</button>';
+    w.firstChild.onclick=function(){ closeModal(bd.id); };
+    m.insertBefore(w,m.firstChild);
+  });
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',nvAddModalX); else nvAddModalX();
